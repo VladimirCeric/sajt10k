@@ -11,13 +11,16 @@ import ProgramTable from '@/components/ProgramTable';
 import GameCard from '@/components/GameCard';
 import TodayProgram,{type TodayItem} from '@/components/TodayProgram';
 import HomeWeather from '@/components/HomeWeather';
+import CardFx,{type FxKind} from '@/components/CardFx';
+import {musicVibe,nightScene} from '@/lib/fx-vibe';
+import {parseOverrides,WEATHER_KEY} from '@/lib/weather';
 import {getUser} from '@/lib/auth';
 import {db} from '@/lib/db';import {localeOf,localized,ui} from '@/lib/i18n';import {belgradeParts,expandDay,localDateOffset} from '@/lib/schedule';
 export const dynamic='force-dynamic';
 
 const stroke={fill:'none',stroke:'#c3c8de',strokeWidth:1.3,strokeLinecap:'round' as const,strokeLinejoin:'round' as const};
-function Info({icon,k,v,d,x,src}:{icon:React.ReactNode;k:string;v:string;d:string;x?:string;src?:React.ReactNode}){
- return <article className="sc4 s-info">{icon}<div><div className="kr"><span className="k">{k}</span>{src&&<span className="src">{src}</span>}</div><p className="v">{v}</p><p className="d">{d}</p>{x&&<p className="x">{x}</p>}</div></article>;
+function Info({icon,k,v,d,x,src,fx}:{icon:React.ReactNode;k:string;v:string;d:string;x?:string;src?:React.ReactNode;fx?:{kind:FxKind;order:number}}){
+ return <article className="sc4 s-info">{fx&&<CardFx kind={fx.kind} order={fx.order}/>}{icon}<div><div className="kr"><span className="k">{k}</span>{src&&<span className="src">{src}</span>}</div><p className="v">{v}</p><p className="d">{d}</p>{x&&<p className="x">{x}</p>}</div></article>;
 }
 
 export default async function Home({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{tekst?:string;pregled?:string}>}){
@@ -38,10 +41,11 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
  const extraEps=episodes.filter(e=>!slotShows.has(e.showId)&&!e.skip);
  const extraShows=extraEps.length?await db.show.findMany({where:{id:{in:extraEps.map(e=>e.showId)}},include:{translations:true}}):[];
  const featWhere={...vis};
- const [special,night,choice]=await Promise.all([
+ const [special,night,choice,wxRow]=await Promise.all([
   db.dayFeature.findFirst({where:{kind:'special',date:bp.date,...featWhere},include:{translations:true}}),
   db.dayFeature.findFirst({where:{kind:'night',date:{lte:bp.date},...featWhere},orderBy:{date:'desc'},include:{translations:true}}),
-  db.weeklyGameChoice.findUnique({where:{weekStart:localDateOffset(bp.date,-((bp.day+6)%7))}})]);
+  db.weeklyGameChoice.findUnique({where:{weekStart:localDateOffset(bp.date,-((bp.day+6)%7))}}),
+  db.setting.findUnique({where:{key:WEATHER_KEY}})]); // komentari za vreme iz admina (Vreme)
  // Poslednja tri objavljena teksta (datum je stigao); „Mesto na sajtu“ iz admina može da ih rasporedi ručno.
  const liveP={...(pv?{}:{state:'PUBLISHED' as const}),date:{not:null,lte:bp.date}};
  const [recent,pinned]=await Promise.all([
@@ -77,9 +81,9 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
   <section id="danas" aria-labelledby="danas-h" className="s-today">
    <div className="sg s-today-grid">
     <TodayProgram items={items} initial={initial} t={{title:t.today,hint:t.todayHint,group:t.todayGroup,next:t.nextShow,empty:t.noToday}}/>
-    <HomeWeather locale={locale} label={t.nowIn} dateText={dateText}/>
-    {special&&<Info k={t.special} v={localized(special.translations,locale)?.title??''} d={localized(special.translations,locale)?.text??''} icon={<svg width="44" height="44" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>}/>}
-    {night&&<Info k={t.night} v={localized(night.translations,locale)?.title??''} d={localized(night.translations,locale)?.text??''} icon={<svg width="44" height="44" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M9 3.5a8.5 8.5 0 1 0 11.5 11.5A9.5 9.5 0 0 1 9 3.5z"/></svg>}/>}
+    <HomeWeather locale={locale} label={t.nowIn} dateText={dateText} overrides={parseOverrides(wxRow?.value)}/>
+    {special&&<Info fx={{kind:musicVibe(localized(special.translations,'sr-latn')?.title??''),order:1}} k={t.special} v={localized(special.translations,locale)?.title??''} d={localized(special.translations,locale)?.text??''} icon={<svg width="44" height="44" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>}/>}
+    {night&&<Info fx={{kind:nightScene(localized(night.translations,'sr-latn')?.title??''),order:2}} k={t.night} v={localized(night.translations,locale)?.title??''} d={localized(night.translations,locale)?.text??''} icon={<svg width="44" height="44" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M9 3.5a8.5 8.5 0 1 0 11.5 11.5A9.5 9.5 0 0 1 9 3.5z"/></svg>}/>}
    </div>
   </section>
   <section id="igre" aria-labelledby="igre-h" className="s-games">

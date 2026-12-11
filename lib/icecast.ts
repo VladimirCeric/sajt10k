@@ -12,7 +12,7 @@ function maybeFixMojibake(value: string): string {
     return value;
   }
 }
-const asString = (v: unknown) => typeof v === 'string' ? maybeFixMojibake(v).trim() : '';
+const asString = (v: unknown) => typeof v === 'string' ? maybeFixMojibake(v).replace(/\uFEFF|ï»¿/g, '').trim() : ''; // uklanja nevidljivi BOM iz tagova ("ï»¿")
 function asNumber(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
   if (typeof v === 'string') {

@@ -85,6 +85,8 @@
 .pl-title{font-weight:600;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-sub{font-size:13px;color:#9aa1bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-err{margin:0;font-size:12px;color:#fca5a5}
+.pl-load{margin:0;font-size:12px;color:#9aa1bd;animation:plLoad 1.2s ease-in-out infinite}
+@keyframes plLoad{50%{opacity:.45}}
 .pl-vol{display:flex;align-items:center;gap:8px;color:#9aa1bd}
 .pl-vol input{width:96px;padding:0;border:0;background:transparent;accent-color:#e879c9}
 
@@ -299,3 +301,123 @@
 @media(max-width:900px){.pl-eqbg{display:none}}
 
 .s-alb-figure{margin:8px 0}.s-alb-figure .s-alb-fig{margin:0}.s-alb-cap{margin-top:8px;font-size:13px;line-height:1.4;color:#9aa1bd;font-style:italic}
+/* Animacije kartica na naslovnoj (components/CardFx.tsx) */
+.s-info{position:relative;overflow:hidden}
+.s-info>*:not(.fx):not(.fx-flash){position:relative;z-index:1}
+.s-info svg.fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;fill:none;stroke-linecap:round;
+ -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 45%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 45%,transparent 100%)} /* ivice blede u ništa */
+.fx :not(g){opacity:0} /* skriva oblike dok animacija ne krene (grupe ostaju vidljive) */
+.fx defs *{opacity:1}
+.fx.play .sun{animation:fxSun 4s ease-out both;transform-origin:200px 70px;stroke:#f5b84c;stroke-width:3;fill:rgba(245,184,76,.16)}
+.fx.play .sun *{opacity:1}
+@keyframes fxSun{0%{opacity:0;transform:scale(.6) rotate(-20deg)}35%{opacity:.9}100%{opacity:0;transform:scale(1.15) rotate(25deg)}}
+.fx.play .cl path{animation:fxCloud 4.6s ease-in-out both;fill:rgba(143,155,214,.22);stroke:#8f9bd6;stroke-width:1.5}
+@keyframes fxCloud{0%{opacity:0;transform:translateX(-30px)}40%{opacity:.9}100%{opacity:0;transform:translateX(30px)}}
+.fx.play .fg ellipse{animation:fxFog 4.4s ease-in-out both;fill:#f2f4ff;filter:url(#fxBlur)}
+@keyframes fxFog{0%{opacity:0;transform:translateX(-40px)}45%{opacity:.22}100%{opacity:0;transform:translateX(40px)}}
+.fx.play .rn line{animation:fxRain 1.8s linear 2 both;stroke:#6fb6ff;stroke-width:2}
+@keyframes fxRain{0%{opacity:0;transform:translateY(0)}15%{opacity:.85}100%{opacity:0;transform:translateY(150px)}}
+.fx.play .sn circle{animation:fxSnow 6.5s linear both;fill:#e8ecff}
+@keyframes fxSnow{0%{opacity:0;transform:translate(0,0)}15%{opacity:.9}35%{transform:translate(10px,52px)}65%{transform:translate(-8px,100px)}100%{opacity:0;transform:translate(6px,150px)}}
+.s-info .fx-flash{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 52% 30%,rgba(214,222,255,.55),rgba(170,185,255,.12) 70%)}
+.fx.play~.fx-flash{animation:fxFlash 4s both}
+@keyframes fxFlash{0%,100%,17%,24%,31%{opacity:0}18.5%{opacity:.85}21%{opacity:.25}27%{opacity:.6}}
+.fx.play .bolt path{animation:fxBolt 4s both;stroke:#fff6d0;stroke-width:2.6;stroke-linejoin:round}
+.fx.play .bolt .glow{stroke:#c9d4ff;stroke-width:9;filter:url(#fxBlur)}
+@keyframes fxBolt{0%,100%,16%,33%{opacity:0}18%,23%{opacity:1}25%{opacity:.2}28%,31%{opacity:.9}}
+.fx.play .pud{animation:fxPud 1.6s ease-out 2 both;stroke:#6fb6ff;stroke-width:1.4;transform-box:fill-box;transform-origin:center}
+@keyframes fxPud{0%{opacity:0;transform:scale(.2)}20%{opacity:.8}100%{opacity:0;transform:scale(1.6)}}
+.fx.play .wd path{animation:fxWind 3.8s ease-in-out both;stroke:#9ad7d0;stroke-width:2;stroke-dasharray:420;stroke-dashoffset:420}
+@keyframes fxWind{0%{opacity:0;stroke-dashoffset:420}30%{opacity:.8}100%{opacity:0;stroke-dashoffset:-420}}
+.fx.play .nt circle{animation:fxStar 3.8s ease-in-out both;fill:#ffe7a3;transform-box:fill-box;transform-origin:center}
+@keyframes fxStar{0%,100%{opacity:0;transform:scale(.4)}45%{opacity:.95;transform:scale(1.3)}}
+.fx.play .shoot{animation:fxShoot 4s ease-out both;stroke:#fff3c9;stroke-width:2}
+@keyframes fxShoot{0%,40%{opacity:0;transform:translate(0,0)}50%{opacity:1}100%{opacity:0;transform:translate(-160px,70px)}}
+.fx.play .mu text{animation:fxNote 3.8s ease-out both;fill:#dc5cf7;font-size:26px}
+.fx.play .mu text:nth-of-type(2n){fill:#8b7bff}
+@keyframes fxNote{0%{opacity:0;transform:translateY(10px)}30%{opacity:.9}100%{opacity:0;transform:translateY(-60px) rotate(12deg)}}
+.fx.play .wave{animation:fxWave 3.2s ease-out both;stroke:#dc5cf7;stroke-width:2;transform-box:fill-box;transform-origin:center}
+@keyframes fxWave{0%{opacity:.8;transform:scale(.6)}100%{opacity:0;transform:scale(3.4)}}
+.fx.play .vy .disc{animation:fxDisc 4.4s ease-in-out both;transform-box:fill-box;transform-origin:center}
+.fx.play .vy .disc *{opacity:1}
+.fx .vy .disc circle{fill:#111428;stroke:#3a3f63;stroke-width:1.2}.fx .vy .disc .gr{fill:none;stroke:rgba(255,255,255,.13)}.fx .vy .disc .lbl{fill:#dc5cf7;stroke:none}.fx .vy .disc .hl{stroke:rgba(255,255,255,.35);stroke-width:2}
+@keyframes fxDisc{0%{opacity:0;transform:scale(.7) rotate(0)}25%{opacity:.95}75%{opacity:.95}100%{opacity:0;transform:scale(1) rotate(540deg)}}
+.fx.play .vy text{animation:fxNote 3.8s ease-out both;fill:#f5b84c;font-size:24px}
+.fx.play .rk path{animation:fxStr 4s ease-out both;stroke:#ff8a5c;stroke-width:1.8}
+@keyframes fxStr{0%{opacity:0;transform:translateY(0)}6%{opacity:1;transform:translateY(-3px)}9%{transform:translateY(3px)}12%{transform:translateY(-2.5px)}15%{transform:translateY(2px)}18%{transform:translateY(-1.5px)}22%{transform:translateY(1px)}28%{transform:translateY(-.5px)}35%{transform:translateY(0)}75%{opacity:.8}100%{opacity:0}}
+.fx.play .rk .spark{animation:fxSpark 4s both;stroke:#ffd166;stroke-width:2.5;stroke-linejoin:round}
+@keyframes fxSpark{0%,14%{opacity:0}3%,8%{opacity:1}}
+.fx.play .dc .ball{animation:fxBall 4.6s ease-in-out both}
+.fx.play .dc .ball *{opacity:1}
+.fx .dc .fc{fill:#dc5cf7}.fx .dc .fc:nth-of-type(3n+1){fill:#3ff0ff}.fx .dc .fc:nth-of-type(3n+2){fill:#ffd166}
+.fx.play .dc .fc{animation:fxFacet .6s ease-in-out 7 alternate both}
+@keyframes fxFacet{0%{opacity:.35}100%{opacity:1}}
+.fx .dc .rim{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1}
+@keyframes fxBall{0%,100%{opacity:0}20%,80%{opacity:1}}
+.fx.play .dc .rays{animation:fxRays 4.6s ease-in-out both;transform-box:fill-box;transform-origin:center}
+.fx.play .dc .rays line{opacity:1;stroke:#dc5cf7;stroke-width:2;stroke-linecap:round}
+.fx.play .dc .rays line:nth-of-type(3n+1){stroke:#3ff0ff}.fx.play .dc .rays line:nth-of-type(3n+2){stroke:#ffd166}
+@keyframes fxRays{0%{opacity:0;transform:rotate(0) scale(.6)}25%,75%{opacity:.85}100%{opacity:0;transform:rotate(90deg) scale(1.1)}}
+.fx.play .dc .spk{animation:fxStar 2s ease-in-out 2 both;fill:#fff;transform-box:fill-box;transform-origin:center}
+.fx.play .el .shades{animation:fxBall 4.6s ease-in-out both}
+.fx.play .el .shades *{opacity:1}
+.fx .el .shades path{stroke:#e8ecff;stroke-width:2.2;stroke-linejoin:round}.fx .el .shades .lens{fill:#0a0d1c;stroke:none}
+.fx.play .el .laser{animation:fxLaser 3.6s ease-in-out both;stroke:#3ff0ff;stroke-width:1.6;transform-box:view-box}
+.fx.play .el g:nth-of-type(2n) .laser{stroke:#dc5cf7}.fx.play .el g:nth-of-type(3n) .laser{stroke:#7dff8a}
+@keyframes fxLaser{0%{opacity:0;transform:rotate(-14deg)}20%{opacity:.75}50%{transform:rotate(14deg)}80%{opacity:.75}100%{opacity:0;transform:rotate(-8deg)}}
+.fx.play .ch circle{animation:fxBub 5s ease-in-out both;fill:rgba(167,199,255,.28);stroke:rgba(167,199,255,.5);stroke-width:1}
+.fx.play .ch circle:nth-of-type(3n+1){fill:rgba(245,184,224,.26);stroke:rgba(245,184,224,.5)}.fx.play .ch circle:nth-of-type(3n){fill:rgba(184,240,216,.24);stroke:rgba(184,240,216,.45)}
+@keyframes fxBub{0%{opacity:0;transform:translate(0,0)}25%{opacity:1}60%{transform:translate(8px,-60px)}100%{opacity:0;transform:translate(-6px,-115px)}}
+.fx.play .dc .bspk{animation:fxStar 1.4s ease-in-out 3 both;fill:#fff;transform-box:fill-box;transform-origin:center}
+@keyframes fxDrip{0%{opacity:0;transform:scaleY(0)}10%{opacity:.8}60%{opacity:.8;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
+.s-info svg.fx.fx-side{left:-158px;top:-19px;right:auto;bottom:auto;width:360px;height:126px} /* centrirano na ikonicu (22px, 44px), širi se udesno */
+.s-info:has(>svg.fx-side),.s-info:has(>svg.fx-col){overflow:visible} /* sme blago da izađe preko leve ivice; ivice ionako blede */
+.s-info svg.fx.fx-col{left:-8px;top:22px;right:auto;bottom:auto;width:60px;height:calc(100% - 22px);-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)} /* ćilim: kolona ispod ikonice, bledi ka dnu */
+.s-info>svg:not(.fx){transition:opacity .5s}
+.s-info:has(>svg.fx-swap.play)>svg:not(.fx){opacity:0} /* ikonica „oživi”: dok traje animacija, obična se sakrije */
+.fx.play .km .bd{animation:fxBd 4.4s ease-out both;stroke:#e0a53a;stroke-width:1.6;stroke-linejoin:round}
+.fx .km .bd{stroke-dasharray:280;stroke-dashoffset:280}
+@keyframes fxBd{0%{opacity:0;stroke-dashoffset:280}10%{opacity:.85}35%{stroke-dashoffset:0}80%{opacity:.85;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
+.fx.play .km .mo{animation:fxMo 4.2s ease-out both;transform-box:fill-box;transform-origin:center}
+.fx.play .km .mo *{opacity:1}
+.fx .km .m1{fill:rgba(192,57,43,.55);stroke:#c0392b;stroke-width:1.2}.fx .km .m2{fill:#2f3d7a;stroke:#e0a53a;stroke-width:1}.fx .km .m3{fill:#e0a53a}.fx .km .hk{stroke:#c0392b;stroke-width:1.6}
+.fx .km>g:nth-of-type(2n) .m1{fill:rgba(47,61,122,.6);stroke:#5b6bb5}.fx .km>g:nth-of-type(2n) .m2{fill:#c0392b}.fx .km>g:nth-of-type(2n) .hk{stroke:#5b6bb5}
+@keyframes fxMo{0%{opacity:0;transform:scale(.3)}14%{opacity:.95;transform:scale(1)}80%{opacity:.95}100%{opacity:0;transform:scale(1)}}
+.fx.play .hh path{animation:fxTag 3.2s ease-out both;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.fx.play .hh .o{stroke:#9fc7b5;stroke-width:6}.fx.play .hh .w1 .o{stroke:#b7a6d9}.fx.play .hh .w2 .o{stroke:#e6c99a}
+.fx.play .hh .h{stroke:rgba(255,255,255,.55);stroke-width:1.4}
+@keyframes fxTag{0%{opacity:.95;stroke-dashoffset:1}14%{stroke-dashoffset:0}80%{opacity:.95;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
+.fx.play .hh .drip{animation:fxDrip 2.6s ease-in both;stroke:#b7a6d9;stroke-width:2.4;transform-box:fill-box;transform-origin:center top}
+.fx.play .hh .drip:nth-of-type(2n){stroke:#9fc7b5}
+.fx.play .hh .mist{animation:fxMist 2.4s ease-out both;fill:#d9cff0}
+@keyframes fxMist{0%{opacity:0}15%{opacity:.7}100%{opacity:0}}
+/* Pejzaži uz zvuk noći: iscrtavaju se linijama na dnu kartice i ostaju utišani */
+.s-info:has(>svg.fx-land){padding-bottom:86px}
+.s-info svg.fx.fx-land{top:auto;bottom:4px;left:0;width:100%;height:92px;-webkit-mask-image:linear-gradient(to right,#000 50%,transparent 95%);mask-image:linear-gradient(to right,#000 50%,transparent 95%)}
+.fx-land .ln{stroke:#aab1d0;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.fx-land.drawn .ln{opacity:.5}
+.fx-land.play .ln{animation:fxFadeIn 1.6s ease-out both} /* nepomični delovi se pojavljuju jedan za drugim */
+.fx-land.play .keep,.fx-land.drawn .keep{opacity:.55}.fx-land.play .eye.keep,.fx-land.drawn .eye.keep{opacity:.9;fill:#ffe7a3}.fx-land.play .ln.keep{animation:none} /* sova se pojavi čim krene animacija noći i ostaje */
+@keyframes fxFadeIn{0%{opacity:0}100%{opacity:.5}}
+.ld-rain .ac,.ld-river .ac{stroke:#6fb6ff}.ld-whale .ac{stroke:#5fd3c6}.ld-forest .ac{stroke:#ffe7a3}.ld-jungle .ac{stroke:#7cc98a}.ld-volcano .ac{stroke:#ff8a4c}.ld-mars .ac{stroke:#d9774f}.ld-brown .ac{stroke:#a9805a}
+.fx-land.play .dr{animation:fxRain 1.2s linear 2 both;stroke:#6fb6ff;stroke-width:1.2}
+.fx-land.play .bolt{animation:fxBolt 3.2s 2 both;fill:none;stroke:#fff6d0;stroke-width:1.6;stroke-linejoin:round}
+.fx-land.play .sa{animation:fxSa 2s ease-out 2 both;stroke:#5fd3c6;stroke-width:1.4;transform-box:fill-box;transform-origin:right center}
+.fx-land.play .bu{animation:fxBub 2.6s ease-out 2 both;fill:none;stroke:#5fd3c6;stroke-width:1}
+.fx-land.play .eye{animation:fxStar 1.6s ease-in-out 2 both;fill:#ffe7a3;transform-box:fill-box;transform-origin:center}
+.fx-land.play .ff{animation:fxStar 2s ease-in-out 2 both;fill:#e9ff8a;transform-box:fill-box;transform-origin:center}
+.fx-land.play .fl{animation:fxFlow 2.2s ease-in-out 2 both;stroke:#6fb6ff;stroke-width:1.3}
+@keyframes fxSa{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes fxFlow{0%{opacity:0;transform:translateX(-10px)}40%{opacity:.8}100%{opacity:0;transform:translateX(30px)}}
+.fx-land.play .glow{animation:fxGlow 1.2s ease-in-out 4 alternate both;fill:#ff8a4c;filter:url(#fxBlur)}
+@keyframes fxGlow{0%{opacity:.2}100%{opacity:.75}}
+.fx-land.play .smoke{animation:fxSmoke 2.8s ease-out 2 both;stroke:#8a8fa8;stroke-width:1.4}
+@keyframes fxSmoke{0%{opacity:0;transform:translateY(4px)}30%{opacity:.6}100%{opacity:0;transform:translateY(-18px)}}
+.fx-land.play .spark2{animation:fxSpark2 1.4s ease-out 2 both;fill:#ffb36b}
+@keyframes fxSpark2{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-22px)}}
+.fx-land.play .blink{animation:fxStar 1s ease-in-out 4 both;fill:#ff5c5c;transform-box:fill-box;transform-origin:center}
+.fx-land.play .earth{animation:fxStar 2.4s ease-in-out 2 both;fill:#6fb6ff;transform-box:fill-box;transform-origin:center}
+.fx-land.play .dust{animation:fxFlow 2.4s ease-in-out 2 both;stroke:#d9774f;stroke-width:1.2}
+.fx-land.play .bw{animation:fxBrown 4s ease-in-out 2 both}
+@keyframes fxBrown{0%,100%{transform:translateX(0)}50%{transform:translateX(18px)}}
+@media(prefers-reduced-motion:reduce){.fx:not(.fx-land),.fx-flash{display:none}.fx-land .ln{opacity:.5}} /* pejzaž noći se vidi i bez animacije */
