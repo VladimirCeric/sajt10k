@@ -32,7 +32,7 @@ async function readArtworkJson(url:string):Promise<string|null>{
  return pickArtworkFromJson(data,url);
 }
 const IMG_EXT=/\.(jpe?g|png|webp)$/i;
-const normalize=(v:string)=>v.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const normalize=(v:string)=>v.normalize('NFKD').replace(/\p{M}+/gu,'').toLowerCase().replace(/đ/g,'dj').replace(/[^\p{L}\p{N}]+/gu,' ').trim(); // č/ć/š/ž → c/c/s/z, pa se „Laku noć“ poklapa sa fajlom „Laku-noc.jpg“
 let imageIndexCache:{at:number;rows:Array<{norm:string;url:string}>}|null=null;
 async function localArtworkIndex():Promise<Array<{norm:string;url:string}>>{
  if(imageIndexCache&&Date.now()-imageIndexCache.at<60_000)return imageIndexCache.rows;

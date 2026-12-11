@@ -11,6 +11,7 @@ import ProgramTable from '@/components/ProgramTable';
 import GameCard from '@/components/GameCard';
 import TodayProgram,{type TodayItem} from '@/components/TodayProgram';
 import HomeWeather from '@/components/HomeWeather';
+import {getUser} from '@/lib/auth';
 import {db} from '@/lib/db';import {localeOf,localized,ui} from '@/lib/i18n';import {belgradeParts,expandDay,localDateOffset} from '@/lib/schedule';
 export const dynamic='force-dynamic';
 
@@ -19,26 +20,30 @@ function Info({icon,k,v,d,x,src}:{icon:React.ReactNode;k:string;v:string;d:strin
  return <article className="sc4 s-info">{icon}<div><div className="kr"><span className="k">{k}</span>{src&&<span className="src">{src}</span>}</div><p className="v">{v}</p><p className="d">{d}</p>{x&&<p className="x">{x}</p>}</div></article>;
 }
 
-export default async function Home({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{tekst?:string}>}){
- const {tekst}=await searchParams;
- const locale=localeOf((await params).locale),t=ui[locale],bp=belgradeParts(new Date());
+export default async function Home({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{tekst?:string;pregled?:string}>}){
+ const {tekst,pregled}=await searchParams;
+ const locale=localeOf((await params).locale),t=ui[locale],real=belgradeParts(new Date());
+ // Pregled za izabrani dan: samo prijavljen administrator (?pregled=GGGG-MM-DD); vide se i nacrti.
+ const pv=pregled&&/^\d{4}-\d{2}-\d{2}$/.test(pregled)&&await getUser()?pregled:null;
+ const bp=pv?{...real,date:pv,day:new Date(`${pv}T12:00:00Z`).getUTCDay(),minute:0}:real;
+ const vis=pv?{}:liveWhere(new Date());
  const slots=await db.scheduleSlot.findMany({where:{enabled:true,dayOfWeek:bp.day,show:{active:true}},include:{show:{include:{translations:true}}},orderBy:{startMinute:'asc'}});
  const ex=await db.scheduleException.findMany({where:{date:bp.date}});
  const occ=expandDay(slots,bp.date,bp.day,locale,ex);
  const cur=occ.find(x=>x.start<=bp.minute&&x.end>bp.minute)??occ.find(x=>x.start>bp.minute);
  const found=cur?slots.findIndex(s=>cur.key.startsWith(`${s.id}:`)):-1;
  const now=new Date();
- const episodes=await db.episode.findMany({where:{airDate:bp.date,...liveWhere(now)},include:{translations:true}});
+ const episodes=await db.episode.findMany({where:{airDate:bp.date,...vis},include:{translations:true}});
  const slotShows=new Set(slots.map(s=>s.showId));
  const extraEps=episodes.filter(e=>!slotShows.has(e.showId)&&!e.skip);
  const extraShows=extraEps.length?await db.show.findMany({where:{id:{in:extraEps.map(e=>e.showId)}},include:{translations:true}}):[];
- const featWhere={...liveWhere(now)};
+ const featWhere={...vis};
  const [special,night,choice]=await Promise.all([
   db.dayFeature.findFirst({where:{kind:'special',date:bp.date,...featWhere},include:{translations:true}}),
   db.dayFeature.findFirst({where:{kind:'night',date:{lte:bp.date},...featWhere},orderBy:{date:'desc'},include:{translations:true}}),
   db.weeklyGameChoice.findUnique({where:{weekStart:localDateOffset(bp.date,-((bp.day+6)%7))}})]);
  // Poslednja tri objavljena teksta (datum je stigao); „Mesto na sajtu“ iz admina može da ih rasporedi ručno.
- const liveP={state:'PUBLISHED' as const,date:{not:null,lte:bp.date}};
+ const liveP={...(pv?{}:{state:'PUBLISHED' as const}),date:{not:null,lte:bp.date}};
  const [recent,pinned]=await Promise.all([
   db.post.findMany({where:liveP,include:{translations:true},orderBy:[{date:'desc'},{createdAt:'desc'}],take:3}),
   db.post.findMany({where:{...liveP,position:{in:[1,2,3]}},include:{translations:true},orderBy:[{date:'desc'},{createdAt:'desc'}]})]);
@@ -68,6 +73,7 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
  const [y,m,d]=bp.date.split('-').map(Number),dateText=`${t.days[bp.day]}, ${d}. ${t.months[m-1]} ${y}.`;
  const wk1=weeklyGame(bp.date),wk0=choice&&gameById(choice.game)?{game:choice.game,until:localDateOffset(localDateOffset(bp.date,-((bp.day+6)%7)),6)}:wk1,wk=wk0,[uy,um,ud]=wk.until.split('-').map(Number),untilText=`${ud}. ${um}. ${uy}.`;
  return <>
+  {pv&&<div role="status" style={{background:'#dc5cf7',color:'#120b1b',padding:'10px 16px',textAlign:'center',fontWeight:700}}>Pregled sajta za {dateText} · vide se i nacrti, ovo ne vide posetioci · <a href={`/admin/najave?date=${pv}`} style={{textDecoration:'underline'}}>nazad u administraciju</a> · <a href={`/${locale}`} style={{textDecoration:'underline'}}>izađi iz pregleda</a></div>}
   <section id="danas" aria-labelledby="danas-h" className="s-today">
    <div className="sg s-today-grid">
     <TodayProgram items={items} initial={initial} t={{title:t.today,hint:t.todayHint,group:t.todayGroup,next:t.nextShow,empty:t.noToday}}/>

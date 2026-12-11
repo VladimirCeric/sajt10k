@@ -8,8 +8,9 @@ export default async function Settings({searchParams}:{searchParams:Promise<{msg
 <label className="flex gap-3 items-center mb-2"><input type="checkbox" name="nav_podcast" defaultChecked={sw.pod} style={{width:20,height:20}}/> Prikaži „Podkast“ u meniju</label>
 <label className="flex gap-3 items-center"><input type="checkbox" name="nav_about" defaultChecked={sw.about} style={{width:20,height:20}}/> Prikaži „O nama“ u meniju</label>
 <button className="btn mt-3">Sačuvaj meni</button></form>
-<form action={saveTemp} className="panel"><h2 className="text-xl font-bold mb-3">Privremena strana</h2><p className="muted text-sm mb-3">Kad je uključena, posetioci vide samo ovu stranu umesto sajta (i bez plejera radija). Ti si prijavljen/a pa i dalje vidiš pravi sajt, sa trakom na vrhu kao podsetnikom.</p>
+<form action={saveTemp} className="panel"><h2 className="text-xl font-bold mb-3">Privremena strana</h2><p className="muted text-sm mb-3">Kad je uključena, posetioci vide samo ovu stranu umesto sajta (plejer radija se prikazuje samo ako ga ovde uključiš). Ti si prijavljen/a pa i dalje vidiš pravi sajt, sa trakom na vrhu kao podsetnikom.</p>
 <label className="flex gap-3 items-center mb-3"><input type="checkbox" name="temp_on" defaultChecked={sw.temp} style={{width:20,height:20}}/> <b>Uključi privremenu stranu</b></label>
+<label className="flex gap-3 items-center mb-3"><input type="checkbox" name="t_player" defaultChecked={!!sw.saved.player} style={{width:20,height:20}}/> <b>Prikaži plejer radija na privremenoj strani</b></label>
 <ScriptField noKeep name="t_h" label="Naslov" defaultValue={sw.saved.lat?.h||TEMP_DEFAULT.h} maxLength={120}/>
 <ScriptField name="t_s" label="Poruka" defaultValue={sw.saved.lat?.s||TEMP_DEFAULT.s} rows={3} maxLength={300} noPreview/>
 <div className="field"><label>Odbrojavanje do (beogradsko vreme; prazno = bez odbrojavanja)</label><input type="datetime-local" name="t_date" defaultValue={sw.saved.date||''}/></div>

@@ -4,7 +4,7 @@ import {fromBelgrade} from './visibility';
 /** Prekidači sajta iz Podešavanja: link u meniju za Podkast i O nama, i privremena strana umesto sajta. */
 export const SW={pod:'nav_podcast',about:'nav_about',temp:'temp_on',tempTexts:'temp_texts'};
 export const TEMP_DEFAULT={h:'Radio ponovo radi!',s:'Novi sajt i radio 10K stižu uskoro. Još malo strpljenja.'};
-export type TempSaved={lat?:{h?:string;s?:string};cyr?:{h?:string;s?:string};date?:string};
+export type TempSaved={lat?:{h?:string;s?:string};cyr?:{h?:string;s?:string};date?:string;player?:boolean};
 export function parseTemp(raw?:string|null):TempSaved{try{const o=JSON.parse(raw||'{}');return o&&typeof o==='object'?o:{}}catch{return {}}}
 export async function getSwitches(){
  const rows=await db.setting.findMany({where:{key:{in:Object.values(SW)}}}),m=Object.fromEntries(rows.map(r=>[r.key,r.value]));

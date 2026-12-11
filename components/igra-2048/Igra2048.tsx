@@ -48,7 +48,7 @@ export default function Igra2048({storagePrefix='igra2048-v1',shareUrl,locale,au
   if(!saved)safeWrite(storagePrefix+'-state',serialize(g));
   gameRef.current=g;setGame(g);
   if(g.score>bestRef.current){bestRef.current=g.score;setBest(g.score)}
-  setModal(autoHelp&&!safeRead(storagePrefix+'-intro')?'help':g.over?'over':g.won&&!g.keepGoing?'win':null);
+  setModal(autoHelp&&!safeRead(storagePrefix+'-intro')?'help':null); // prozor „kraj igre/pobeda“ se ne otvara sam pri učitavanju strane
   return()=>clearTimeout(timer.current);
  },[storagePrefix]);
  useEffect(()=>{if(!notice)return;const x=setTimeout(()=>setNotice(''),4500);return()=>clearTimeout(x)},[notice]);

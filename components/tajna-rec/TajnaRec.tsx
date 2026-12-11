@@ -81,7 +81,7 @@ export default function TajnaRec({enablePractice=false,startInPractice=false,ass
    if(enablePractice&&startInPractice){let active;try{active=JSON.parse(safeRead(storagePrefix+'-practice-active')||'null')}catch{}
     if(active&&typeof active.key==='string'&&active.key.startsWith(storagePrefix+'-practice-')&&schedule.includes(active.answer))openSaved(active.answer,active.key,true);else nextPractice();
    }
-   const st=current.current;setModal(autoHelp&&!safeRead(storagePrefix+'-intro')?'help':st&&isDone(st.state,st.answer)?'result':null);
+   setModal(autoHelp&&!safeRead(storagePrefix+'-intro')?'help':null); // rezultat se ne otvara sam pri učitavanju strane (dugme „Rezultat“ je u pomoći)
   }catch{if(!disposed)setLoadError(true)}}
   void init();const tick=setInterval(syncDate,1000);const check=setInterval(()=>void syncClock(),60000);
   const visibility=()=>{if(!document.hidden){syncDate();void syncClock()}};

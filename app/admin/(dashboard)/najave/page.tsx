@@ -23,13 +23,14 @@ export default async function Najave({searchParams}:{searchParams:Promise<{date?
  const [y,m,dd]=date.split('-').map(Number),day=dow(date);
  const monthStart=`${y}-${String(m).padStart(2,'0')}-01`,lead=(dow(monthStart)+6)%7,daysIn=new Date(Date.UTC(y,m,0)).getUTCDate();
  const monday=localDateOffset(date,-((day+6)%7));
- const [slots,monthEps,dayEps,features,choice,allShows]=await Promise.all([
+ const [slots,monthEps,dayEps,features,choice,allShows,monthFeatures]=await Promise.all([
   db.scheduleSlot.findMany({where:{enabled:true,show:{active:true}},include:{show:{include:{translations:true}}},orderBy:{startMinute:'asc'}}),
   db.episode.findMany({where:{airDate:{startsWith:monthStart.slice(0,7)}},select:{airDate:true,state:true}}),
   db.episode.findMany({where:{airDate:date},include:{translations:true}}),
   db.dayFeature.findMany({where:{date},include:{translations:true}}),
   db.weeklyGameChoice.findUnique({where:{weekStart:monday}}),
-  db.show.findMany({where:{active:true},include:{translations:true},orderBy:{sortOrder:'asc'}})]);
+  db.show.findMany({where:{active:true},include:{translations:true},orderBy:{sortOrder:'asc'}}),
+  db.dayFeature.findMany({where:{date:{startsWith:monthStart.slice(0,7)}},select:{date:true,kind:true,state:true}})]);
  const perDay=(wd:number)=>new Set(slots.filter(s=>s.dayOfWeek===wd).map(s=>s.showId)).size;
  const daySlots=slots.filter(s=>s.dayOfWeek===day);const seen=new Set<string>();const rows=daySlots.filter(s=>seen.has(s.showId)?false:(seen.add(s.showId),true));
  const regular=new Set(rows.map(r=>r.showId));
@@ -52,6 +53,7 @@ export default async function Najave({searchParams}:{searchParams:Promise<{date?
    <Link className="pill" href={`?date=${localDateOffset(date,-1)}`}>‹ Prethodni dan</Link>
    <h2 className="text-2xl font-bold" style={{order:-1,width:'100%'}}>{DAYS[day]}, {dd}. {MONTHS[m-1]} {y}.</h2>
    <Link className="pill" href={`?date=${localDateOffset(date,1)}`}>Sledeći dan ›</Link>
+   <a className="pill" href={`/sr-latn?pregled=${date}`} target="_blank" rel="noopener" style={{background:'#dc5cf7',color:'#120b1b',fontWeight:700,borderColor:'#dc5cf7'}}>Pregled sajta za ovaj dan ↗</a>
   </div>
 
   <form action={copyDay} className="panel flex gap-3 items-end flex-wrap"><input type="hidden" name="date" value={date}/>
@@ -67,9 +69,10 @@ export default async function Najave({searchParams}:{searchParams:Promise<{date?
     {cells.map((c,i)=>{if(!c)return <span key={i}/>;const wd=dow(c),total=perDay(wd),eps=monthEps.filter(e=>e.airDate===c),pub=eps.filter(e=>e.state==='PUBLISHED').length,sch=eps.filter(e=>e.state==='SCHEDULED').length;
      const col=total>0&&pub+sch>=total?'#3fae8a':eps.length?'#d9a441':'#2c3254';
      return <Link key={c} href={`?date=${c}`} style={{border:c===date?'2px solid #fff':'1px solid #2c3254',borderRadius:8,padding:'2px 2px',fontSize:13,lineHeight:1.25,textAlign:'center',background:c===today?'#1b2040':'transparent'}}>
-      <div>{Number(c.slice(8))}</div><div className="text-xs" style={{color:col}}>{total?`${eps.length}/${total}`:'—'}</div></Link>})}
+      <div>{Number(c.slice(8))}</div><div className="text-xs" style={{color:col}}>{total?`${eps.length}/${total}`:'—'}</div>
+      <div className="text-xs" style={{letterSpacing:3}}>{(['special','night'] as const).map(k=>{const f=monthFeatures.find(x=>x.date===c&&x.kind===k);const fc=!f?'#3a4166':f.state==='DRAFT'?'#d9a441':'#3fae8a';return <span key={k} style={{color:fc}} title={k==='special'?'Muzički specijal':'Zvuk noći'}>{k==='special'?'♪':'☾'}</span>})}</div></Link>})}
    </div>
-   <p className="muted text-xs mt-2">Broj ispod dana: unete najave / emisija u rasporedu tog dana. Zeleno: sve objavljeno ili zakazano, žuto: nešto fali ili je nacrt.</p>
+   <p className="muted text-xs mt-2">Broj ispod dana: unete najave / emisija u rasporedu tog dana. Zeleno: sve objavljeno ili zakazano, žuto: nešto fali ili je nacrt.<br/>♪ muzički specijal, ☾ zvuk noći: zeleno = objavljeno ili zakazano, žuto = nacrt, tamno = nema unosa.</p>
   </div>
 
    </div>

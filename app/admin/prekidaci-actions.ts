@@ -16,5 +16,5 @@ export async function saveTemp(f:FormData){await admin();
  const lat:Record<string,string>={},cyr:Record<string,string>={};
  if(h&&h!==TEMP_DEFAULT.h){const p=pair(h);lat.h=p.lat;cyr.h=p.cyr}
  if(s&&s!==TEMP_DEFAULT.s){const p=pair(s);lat.s=p.lat;cyr.s=p.cyr}
- await put(SW.tempTexts,JSON.stringify({lat,cyr,date:date&&fromBelgrade(date)?date:''}));
+ await put(SW.tempTexts,JSON.stringify({lat,cyr,date:date&&fromBelgrade(date)?date:'',player:!!f.get('t_player')}));
  await put(SW.temp,f.get('temp_on')?'1':'0');back('temp')}
