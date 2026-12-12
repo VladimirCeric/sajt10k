@@ -83,7 +83,7 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
     <TodayProgram items={items} initial={initial} t={{title:t.today,hint:t.todayHint,group:t.todayGroup,next:t.nextShow,empty:t.noToday}}/>
     <HomeWeather locale={locale} label={t.nowIn} dateText={dateText} overrides={parseOverrides(wxRow?.value)}/>
     {special&&<Info fx={{kind:musicVibe(localized(special.translations,'sr-latn')?.title??''),order:1}} k={t.special} v={localized(special.translations,locale)?.title??''} d={localized(special.translations,locale)?.text??''} icon={<svg width="44" height="44" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>}/>}
-    {night&&<Info fx={{kind:nightScene(localized(night.translations,'sr-latn')?.title??''),order:2}} k={t.night} v={localized(night.translations,locale)?.title??''} d={localized(night.translations,locale)?.text??''} icon={<svg width="44" height="44" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M9 3.5a8.5 8.5 0 1 0 11.5 11.5A9.5 9.5 0 0 1 9 3.5z"/></svg>}/>}
+    {night&&<Info fx={{kind:nightScene(localized(night.translations,'sr-latn')?.title??'',localized(night.translations,'sr-latn')?.text??''),order:2}} k={t.night} v={localized(night.translations,locale)?.title??''} d={localized(night.translations,locale)?.text??''} icon={<svg width="44" height="44" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M9 3.5a8.5 8.5 0 1 0 11.5 11.5A9.5 9.5 0 0 1 9 3.5z"/></svg>}/>}
    </div>
   </section>
   <section id="igre" aria-labelledby="igre-h" className="s-games">

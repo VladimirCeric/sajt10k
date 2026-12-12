@@ -18,3 +18,9 @@ export async function saveTemp(f:FormData){await admin();
  if(s&&s!==TEMP_DEFAULT.s){const p=pair(s);lat.s=p.lat;cyr.s=p.cyr}
  await put(SW.tempTexts,JSON.stringify({lat,cyr,date:date&&fromBelgrade(date)?date:'',player:!!f.get('t_player')}));
  await put(SW.temp,f.get('temp_on')?'1':'0');back('temp')}
+
+export async function saveNotice(f:FormData){await admin();
+ const dt=(k:string)=>{const d=str(f,k+'_d');return d?`${d}T${str(f,k+'_h')||'00'}:${str(f,k+'_m')||'00'}`:''}; // datum + sati + minuti (24 h)
+ const text=str(f,'n_text').slice(0,240),from=dt('n_from'),to=dt('n_to');
+ const p=text?pair(text):{lat:'',cyr:''};
+ await put(SW.notice,JSON.stringify({on:!!f.get('n_on'),lat:p.lat,cyr:p.cyr,from:from&&fromBelgrade(from)?from:'',to:to&&fromBelgrade(to)?to:''}));back('notice')}

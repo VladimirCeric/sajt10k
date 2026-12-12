@@ -16,7 +16,7 @@ export function musicVibe(title:string):MusicVibe{
 }
 
 // Pejzaž uz zvuk noći: bira se po rečima iz naslova.
-export type NightScene='n-rain'|'n-whale'|'n-forest'|'n-river'|'n-jungle'|'n-volcano'|'n-mars'|'n-brown'|'night';
+export type NightScene='n-rain'|'n-whale'|'n-forest'|'n-river'|'n-jungle'|'n-volcano'|'n-mars'|'n-brown'|'n-stars'|'night';
 const NIGHT:Array<[NightScene,RegExp]>=[
  ['n-brown',/braon|brown|sum\b|noise/],
  ['n-whale',/kit|whale|okean|ocean/],
@@ -27,7 +27,8 @@ const NIGHT:Array<[NightScene,RegExp]>=[
  ['n-volcano',/vulkan|volcano|lava|jasur/],
  ['n-mars',/mars|svemir|space|stanic/],
 ];
-export function nightScene(title:string):NightScene{
- const t=cyrToLat(title).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'dj');
- return NIGHT.find(([,re])=>re.test(t))?.[0]??'night';
+export function nightScene(title:string,text=''):NightScene{ // prvo naslov, pa opis; ako ništa ne odgovara: mesec i zvezde
+ const pick=(x:string)=>{const t=cyrToLat(x).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/g,'dj');
+ return NIGHT.find(([,re])=>re.test(t))?.[0]};
+ return pick(title)??pick(text)??'n-stars';
 }

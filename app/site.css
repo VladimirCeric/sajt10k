@@ -397,7 +397,7 @@
 .fx-land.drawn .ln{opacity:.6;stroke-dashoffset:0}.fx-land.drawn .eye{opacity:.8;fill:#ffe7a3}.fx-land.drawn .ff{opacity:.4;fill:#e9ff8a;filter:drop-shadow(0 0 1.5px #e9ff8a)}
 .fx-land.play .ln{animation:fxDraw 2s ease-in-out both}
 @keyframes fxDraw{0%{opacity:.8;stroke-dashoffset:1}100%{opacity:.6;stroke-dashoffset:0}}
-.ld-rain .ac,.ld-river .ac{stroke:#6fb6ff}.ld-whale .ac{stroke:#5fd3c6}.ld-forest .ac{stroke:#8fbf9a}.ld-jungle .ac{stroke:#7cc98a}.ld-volcano .ac{stroke:#ff8a4c}.ld-mars .ac{stroke:#d9774f}.ld-brown .ac{stroke:#a9805a}
+.ld-rain .ac,.ld-river .ac{stroke:#6fb6ff}.ld-whale .ac{stroke:#5fd3c6}.ld-forest .ac{stroke:#8fbf9a}.ld-jungle .ac{stroke:#7cc98a}.ld-volcano .ac{stroke:#ff8a4c}.ld-mars .ac{stroke:#d9774f}.ld-brown .ac{stroke:#a9805a}.ld-stars .ac{stroke:#ffe7a3}
 .fx-land.play.fx-n-rain .ln{animation:fxWinIn .7s ease-out both;stroke-dashoffset:0} /* prozor se brzo pojavi (fade) */
 @keyframes fxWinIn{0%{opacity:0}100%{opacity:.6}}
 .fx-land.play .dr{animation:fxRainW 1.7s linear 4 both;stroke:#6fb6ff;stroke-width:1.2}
@@ -423,3 +423,6 @@
 .fx-land.play .bw{animation:fxBrown 4s ease-in-out 2 both}
 @keyframes fxBrown{0%,100%{transform:translateX(0)}50%{transform:translateX(18px)}}
 @media(prefers-reduced-motion:reduce){.fx:not(.fx-land),.fx-flash{display:none}.fx-land .ln{opacity:.6;stroke-dashoffset:0}} /* pejzaž noći se vidi i bez animacije */
+
+/* Obaveštenje na vrhu sajta (components/NoticeBar.tsx) */
+.notice-bar{background:#1c2033;color:#e8ecff;border-bottom:1px solid #2c3254;text-align:center;padding:10px 16px;font-size:14px;line-height:1.5}
