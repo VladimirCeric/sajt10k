@@ -7,6 +7,7 @@ import type {MusicVibe,NightScene} from '@/lib/fx-vibe';
 export type FxKind='sun'|'clouds'|'fog'|'rain'|'snow'|'storm'|'wind'|MusicVibe|NightScene;
 export const FX_KINDS:FxKind[]=['sun','clouds','fog','rain','snow','storm','wind','night','music','vinyl','world','rock','disco','electro','hiphop','chill','n-rain','n-whale','n-forest','n-river','n-jungle','n-volcano','n-mars','n-brown','n-stars'];
 const LAND:FxKind[]=['n-rain','n-whale','n-forest','n-river','n-jungle','n-volcano','n-mars','n-brown','n-stars']; // motivi uz zvuk noći: gornji desni ugao kartice, ostaju iscrtani
+const WEATHER:FxKind[]=['sun','clouds','fog','rain','snow','storm','wind','night']; // vremenske animacije stoje oko jedan red niže, bliže sredini kartice
 const MUSIC:FxKind[]=['music','vinyl','world','rock','disco','electro','hiphop','chill']; // muzičke animacije izlaze iz ikonice i šire se udesno (fx-side)
 const SWAP:FxKind[]=['vinyl','world','disco','electro','hiphop']; // dok traju, obična ikonica se sakrije
 // Redosled: kartica sa većim brojem čeka da prethodne završe (vreme, pa specijal, pa noć).
@@ -84,5 +85,5 @@ export default function CardFx({kind:given,order=0}:{kind:FxKind;order?:number})
  const land=LAND.includes(kind);
  return <><svg ref={ref} className={`fx fx-${kind}${col?' fx-col':land?' fx-land':MUSIC.includes(kind)?' fx-side':''}${SWAP.includes(kind)?' fx-swap':''}`} viewBox={col?'-30 0 60 230':land?'0 0 100 60':'0 0 400 140'} preserveAspectRatio={col?'xMidYMin slice':land?'xMaxYMin meet':'xMidYMid slice'} aria-hidden="true" focusable="false">
   <defs><filter id="fxBlur" filterUnits="userSpaceOnUse" x="-40" y="-40" width="480" height="220"><feGaussianBlur stdDeviation="9"/></filter></defs>
-  <Shapes kind={kind}/></svg>{kind==='storm'&&<i className="fx-flash" aria-hidden="true"/>}</>;
+  {WEATHER.includes(kind)?<g transform="translate(0 26)"><Shapes kind={kind}/></g>:<Shapes kind={kind}/>}</svg>{kind==='storm'&&<i className="fx-flash" aria-hidden="true"/>}</>;
 }
