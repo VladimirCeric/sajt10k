@@ -24,3 +24,8 @@ export async function saveNotice(f:FormData){await admin();
  const text=str(f,'n_text').slice(0,240),from=dt('n_from'),to=dt('n_to');
  const p=text?pair(text):{lat:'',cyr:''};
  await put(SW.notice,JSON.stringify({on:!!f.get('n_on'),lat:p.lat,cyr:p.cyr,from:from&&fromBelgrade(from)?from:'',to:to&&fromBelgrade(to)?to:''}));back('notice')}
+
+export async function saveSnow(f:FormData){await admin();
+ const dt=(k:string)=>{const d=str(f,k+'_d');return d?`${d}T${str(f,k+'_h')||'00'}:${str(f,k+'_m')||'00'}`:''};
+ const from=dt('s_from'),to=dt('s_to');
+ await put(SW.snow,JSON.stringify({on:!!f.get('s_on'),from:from&&fromBelgrade(from)?from:'',to:to&&fromBelgrade(to)?to:''}));back('snow')}
