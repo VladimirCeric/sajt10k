@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } fr
 import { H, MAZE, W, createGame, dirFromKey, pos, setDirection, update, type Dir, type Game, type Status } from '@/lib/zvukozder/engine.mjs';
 import Dialog from './Dialog';
 import s from './Zvukozder.module.css';
+import {drawEmoji} from '@/lib/emoji-sprite';
 
 export type ZvukozderProps = {
  /** Change only to intentionally isolate stored best score and settings. */
@@ -58,7 +59,7 @@ export default function Zvukozder({storagePrefix='zvukozder-v1',shareUrl,locale,
  const saveBest=useCallback(()=>{if(!safeWrite(storagePrefix+'-best',String(bestRef.current)))setStorageWarning(true)},[storagePrefix]);
  const sprite=useCallback((emoji:string,size:number,tint?:string)=>{
   const dpr=window.devicePixelRatio||1,key=emoji+'|'+size+'|'+dpr+'|'+(tint||'');let c=sprites.current.get(key);
-  if(!c){const box=Math.ceil(size*1.4*dpr);c=document.createElement('canvas');c.width=c.height=box;const x=c.getContext('2d')!;x.font=`${Math.round(size*dpr)}px ${EMOJI_FONT}`;x.textAlign='center';x.textBaseline='middle';x.fillText(emoji,box/2,box/2+size*dpr*0.06);
+  if(!c){const box=Math.ceil(size*1.4*dpr);c=document.createElement('canvas');c.width=c.height=box;const x=c.getContext('2d')!;drawEmoji(x,emoji,Math.round(size*dpr),box,EMOJI_FONT);
    if(tint){x.globalCompositeOperation='source-atop';x.fillStyle=tint;x.fillRect(0,0,box,box)}
    sprites.current.set(key,c)}
   return c;

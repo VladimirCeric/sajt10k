@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import Dialog from './Dialog';
 import s from './Galaksija.module.css';
+import {drawEmoji} from '@/lib/emoji-sprite';
 
 export type GalaksijaProps={storagePrefix?:string;locale?:string;autoHelp?:boolean;shareUrl?:string};
 type Level='lako'|'srednje'|'tesko';
@@ -46,7 +47,7 @@ export default function Galaksija({storagePrefix='galaksija-v1',locale,autoHelp=
   const c=cv.current;if(!c)return;const ctx=c.getContext('2d');if(!ctx)return;
   c.width=W*2;c.height=H*2;
   const cache=new Map<string,HTMLCanvasElement>();
-  const spr=(e:string,size:number)=>{const k=e+size;let s2=cache.get(k);if(!s2){const box=Math.ceil(size*1.4*2);s2=document.createElement('canvas');s2.width=s2.height=box;const x=s2.getContext('2d')!;x.font=`${size*2}px ${EMOJI_FONT}`;x.textAlign='center';x.textBaseline='middle';x.fillText(e,box/2,box/2+size*2*0.06);cache.set(k,s2)}return s2};
+  const spr=(e:string,size:number)=>{const k=e+size;let s2=cache.get(k);if(!s2){const box=Math.ceil(size*1.4*2);s2=document.createElement('canvas');s2.width=s2.height=box;const x=s2.getContext('2d')!;drawEmoji(x,e,size*2,box,EMOJI_FONT);cache.set(k,s2)}return s2};
   const put=(e:string,size:number,x:number,y:number,alpha=1)=>{const b=size*1.4;ctx.globalAlpha=alpha;ctx.drawImage(spr(e,size),x-b/2,y-b/2,b,b);ctx.globalAlpha=1};
   let raf=0,last=performance.now();
   const addScore=(n:number)=>{g.current.score+=n;setScore(g.current.score)};
