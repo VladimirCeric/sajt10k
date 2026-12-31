@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './SuperPrase.module.css';
 import {drawEmoji} from '@/lib/emoji-sprite';
@@ -184,6 +185,7 @@ export default function SuperPrase({storagePrefix='super-prase-v1',locale,autoHe
  async function share(){
   const url=shareUrl||location.origin+location.pathname;
   const text=t('Super-prase','Супер-прасе')+` · ${res.score} ${t('poena','поена')} · ${t('nivo','ниво')} ${res.level}\n\n${url}`;
+  if(podeli({vrsta:'igra',id:'super-prase',naslov:t('Super-|prase','Супер-|прасе'),rezultat:String(res.score),opis:t('poena','поена')+` · ${t('nivo','ниво')} ${res.level}`,tekst:text.replace('\n\n'+url,''),upit:'igra=super-prase',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  const helpTitle=t('Kako se igra Super-prase?','Како се игра Супер-прасе?');

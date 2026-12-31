@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {Antenna,AudioLines,Bell,Drum,Guitar,Headphones,Heart,Megaphone,Mic,Music,Piano,Podcast,Radio,RadioTower,Speaker,Star,Sun,Waves} from 'lucide-react';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Parovi.module.css';
 
@@ -70,6 +71,7 @@ export default function Parovi({storagePrefix='parovi-v1',locale,autoHelp=true,s
  async function share(){
   const url=shareUrl||location.origin+location.pathname;
   const text=t('Parovi','Парови')+' · '+t(level.lat,level.cyr)+` ${level.cols}×${level.rows} · ${moves} ${t('poteza','потеза')} · ${mmss(sec)}\n\n${url}`;
+  if(podeli({vrsta:'igra',id:'parovi',naslov:t('Parovi |igra','Парови |игра'),rezultat:mmss(sec),opis:t(level.lat,level.cyr)+` ${level.cols}×${level.rows} · ${moves} ${t('poteza','потеза')}`,tekst:text.replace('\n\n'+url,''),upit:'igra=parovi',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  const helpTitle=t('Kako se igra Parovi?','Како се игра Парови?');

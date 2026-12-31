@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {CornerDownLeft,Delete,Drum,Guitar,Headphones,Heart,Mic,Music,Radio,Star} from 'lucide-react';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Kombinacija.module.css';
 
@@ -59,6 +60,7 @@ export default function Kombinacija({storagePrefix='kombinacija-v1',locale,autoH
  async function share(){
   const url=shareUrl||location.origin+location.pathname;
   const text='$ifr@'+' · '+t(L.lat,L.cyr)+' · '+(status==='won'?`${guesses.length}/${L.max} ${t('pokušaja','покушаја')}`:t('nisam pogodio','нисам погодио'))+`\n\n${url}`;
+  if(podeli({vrsta:'igra',id:'kombinacija',naslov:'$ifr|@',rezultat:status==='won'?`${guesses.length}/${L.max}`:`X/${L.max}`,opis:`${t(L.lat,L.cyr)} · `+(status==='won'?t('broj pokušaja','број покушаја'):t('nisam pogodio','нисам погодио')),tekst:text.replace('\n\n'+url,''),upit:'igra=kombinacija',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  function key(e:React.KeyboardEvent){

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { keyToDir, maxTile, move, newGame, restore, serialize, stripTransient, type Dir, type GameState } from '@/lib/igra-2048/engine.mjs';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Igra2048.module.css';
 
@@ -74,6 +75,7 @@ export default function Igra2048({storagePrefix='igra2048-v1',shareUrl,locale,au
  async function share(){
   const g=gameRef.current;if(!g)return;const url=shareUrl||location.origin+location.pathname;
   const text='2048 · '+t('rezultat ','резултат ')+fmt(g.score)+' · '+t('najveća pločica ','највећа плочица ')+fmt(maxTile(g.tiles))+'\n\n'+url;
+  if(podeli({vrsta:'igra',id:'igra-2048',naslov:t('2048 |igra','2048 |игра'),rezultat:fmt(g.score),opis:t('poena · najveća pločica ','поена · највећа плочица ')+fmt(maxTile(g.tiles)),tekst:text.replace('\n\n'+url,''),upit:'igra=igra-2048',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  function down(e:PointerEvent<HTMLDivElement>){root.current?.focus({preventScroll:true});touch.current={x:e.clientX,y:e.clientY,id:e.pointerId};try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}

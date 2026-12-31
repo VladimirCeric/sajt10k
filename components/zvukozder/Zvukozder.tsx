@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import { H, MAZE, W, createGame, dirFromKey, pos, setDirection, update, type Dir, type Game, type Status } from '@/lib/zvukozder/engine.mjs';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Zvukozder.module.css';
 import {drawEmoji} from '@/lib/emoji-sprite';
@@ -149,6 +150,7 @@ export default function Zvukozder({storagePrefix='zvukozder-v1',shareUrl,locale,
  async function share(){
   const g=game.current;if(!g)return;const url=shareUrl||location.origin+location.pathname;
   const text='Zvukožder · '+t('rezultat ','резултат ')+fmt(g.score)+' · '+t('nivo ','ниво ')+g.level+'\n\n'+url;
+  if(podeli({vrsta:'igra',id:'zvukozder',naslov:t('Zvuko|žder','Звуко|ждер'),rezultat:fmt(g.score),opis:t('poena','поена')+` · ${t('nivo','ниво')} ${g.level}`,tekst:text.replace('\n\n'+url,''),upit:'igra=zvukozder',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  function down(e:PointerEvent<HTMLElement>){root.current?.focus({preventScroll:true});origin.current={x:e.clientX,y:e.clientY,id:e.pointerId};try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}

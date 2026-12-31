@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {Eraser,Lightbulb,Pencil,Undo2} from 'lucide-react';
 import {CLUES,conflicts,makePuzzle,peers,type Level} from '@/lib/sudoku/engine';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Sudoku.module.css';
 
@@ -69,6 +70,7 @@ export default function Sudoku({storagePrefix='sudoku-v1',locale,autoHelp=true,s
  async function share(){
   const url=shareUrl||location.origin+location.pathname;const L=LEVELS.find(l=>l.id===lvl)!;
   const text=t('Sudoku','Судоку')+' · '+t(L.lat,L.cyr)+' · '+mmss(secs)+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:'')+`\n\n${url}`;
+  if(podeli({vrsta:'igra',id:'sudoku',naslov:t('Su|do|ku','Су|до|ку'),rezultat:mmss(secs),opis:t(L.lat,L.cyr)+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''),tekst:text.replace('\n\n'+url,''),upit:'igra=sudoku',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  function key(e:React.KeyboardEvent){

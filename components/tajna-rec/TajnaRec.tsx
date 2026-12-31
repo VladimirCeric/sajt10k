@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { alphabet, dailyAnswer, dayKey, display, hintCandidates, normalizeKey, score, type Mark, type Script } from '@/lib/tajna-rec/engine.mjs';
 import { choosePractice, dateLabel, erase, fresh, isDone, restore, reveal, typeLetter, type GameState } from '@/lib/tajna-rec/state.mjs';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './TajnaRec.module.css';
 
@@ -20,6 +21,12 @@ export type TajnaRecProps = {
  /** Radio 10K: kada je false, uputstvo se ne otvara samo pri prvom dolasku (dugme ? ostaje). */
  autoHelp?: boolean;
  shareUrl?: string;
+ /** Radio 10K: dodatak u zaglavlju, levo od dugmeta za pomoć. */
+ headerExtra?: React.ReactNode;
+ /** Radio 10K: javlja broj pokušaja i da li je današnja reč završena. */
+ onState?: (guesses:number,done:boolean)=>void;
+ /** Radio 10K: posle zatvaranja rezultata partije koja je upravo završena. */
+ onFinished?: ()=>void;
 };
 type Session={key:string;answer:string;practice:boolean;state:GameState};
 type Modal='help'|'hint'|'result'|null;
@@ -28,7 +35,7 @@ const safeRead=(key:string)=>{try{return localStorage.getItem(key)}catch{return 
 const safeWrite=(key:string,value:string)=>{try{localStorage.setItem(key,value);return true}catch{return false}};
 const random=()=>{const r=new Uint32Array(1);crypto.getRandomValues(r);return r[0]};
 
-export default function TajnaRec({enablePractice=false,startInPractice=false,assetBaseUrl='/tajna-rec',timeUrl='/api/tajna-rec/time',storagePrefix='tajna-react-v1',shareUrl,locale,autoHelp=true}:TajnaRecProps){
+export default function TajnaRec({enablePractice=false,startInPractice=false,assetBaseUrl='/tajna-rec',timeUrl='/api/tajna-rec/time',storagePrefix='tajna-react-v1',shareUrl,locale,autoHelp=true,headerExtra,onState,onFinished}:TajnaRecProps){
  const forced:Script|null=locale==null?null:/cyr/i.test(locale)?'cyr':'lat';
  const id=useId();const root=useRef<HTMLDivElement>(null);const copyRef=useRef<HTMLTextAreaElement>(null);
  const [script,setScript]=useState<Script>(forced??'cyr');const [session,setSession]=useState<Session|null>(null);
@@ -44,6 +51,8 @@ export default function TajnaRec({enablePractice=false,startInPractice=false,ass
  const hintTitle=t('Šapni mi slovo','Шапни ми слово');
  const done=session?isDone(session.state,session.answer):false;
  const won=session?.state.guesses.includes(session.answer)??false;
+ const justDone=useRef(false),guessCount=session?.state.guesses.length??-1;
+ useEffect(()=>{if(guessCount>=0)onState?.(guessCount,done)},[guessCount,done,onState]);
  const persist=useCallback((next:Session)=>{current.current=next;setSession(next);if(!safeWrite(next.key,JSON.stringify(next.state)))setStorageWarning(true)},[]);
  const openSaved=useCallback((answer:string,key:string,practice:boolean)=>{
   const next={answer,key,practice,state:restore(safeRead(key),answer,data.current!.allowed)};
@@ -91,13 +100,13 @@ export default function TajnaRec({enablePractice=false,startInPractice=false,ass
  },[assetBaseUrl,timeUrl,storagePrefix,now,openSaved,enablePractice,startInPractice,nextPractice,reload]);
  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),4500);return()=>clearTimeout(timer)},[notice]);
  useEffect(()=>{if(copyText)copyRef.current?.select()},[copyText]);
- function closeModal(){if(modal==='help'){safeWrite(storagePrefix+'-intro','1');setModal(done?'result':null)}else setModal(null);setCopyText('');setNotice('');root.current?.focus({preventScroll:true})}
+ function closeModal(){if(modal==='help'){safeWrite(storagePrefix+'-intro','1');setModal(done?'result':null)}else setModal(null);setCopyText('');setNotice('');root.current?.focus({preventScroll:true});if(modal==='result'&&justDone.current){justDone.current=false;onFinished?.()}}
  function press(key:string){const active=current.current;if(!active||!data.current||modal||isDone(active.state,active.answer))return;
   if(!active.practice&&dayKey(now())!==dateRef.current){const day=dayKey(now());dateRef.current=day;setDate(day);openSaved(dailyAnswer(data.current.schedule,day),storagePrefix+'-day-'+day,false);setNotice(t('Stigla je nova tajna reč.','Стигла је нова тајна реч.'));return}
   if(key==='Enter'){
    if(active.state.input.some(x=>!x)){setNotice(t('Unesi svih pet slova.','Унеси свих пет слова.'));return}
    const guess=active.state.input.join('');if(!data.current.allowed.has(guess)){setNotice(t('Reč nije u rečniku. Pokušaj drugu.','Реч није у речнику. Покушај другу.'));return}
-   const next={...active,state:{...active.state,guesses:[...active.state.guesses,guess],input:Array(5).fill('')}};persist(next);setNotice('');if(isDone(next.state,next.answer))setModal('result');return;
+   const next={...active,state:{...active.state,guesses:[...active.state.guesses,guess],input:Array(5).fill('')}};persist(next);setNotice('');if(isDone(next.state,next.answer)){justDone.current=true;setModal('result')}return;
   }
   if(key==='Backspace'){persist({...active,state:erase(active.state)});return}
   const letter=normalizeKey(key);if(letter)persist({...active,state:typeLetter(active.state,letter)});
@@ -115,6 +124,7 @@ export default function TajnaRec({enablePractice=false,startInPractice=false,ass
  function backToNewDay(){if(!data.current)return;const day=dayKey(now());dateRef.current=day;setDate(day);openSaved(dailyAnswer(data.current.schedule,day),storagePrefix+'-day-'+day,false);setModal(null);setNotice(t('Stigla je nova tajna reč.','Стигла је нова тајна реч.'))}
  async function share(){if(!session)return;const emoji={correct:'🟩',present:'🟨',absent:'⬛'};const url=shareUrl||location.origin+location.pathname;
   const text=t('TAJNA reč','ТАЈНА реч')+(session.practice?t(' · PROBA',' · ПРОБА'):'')+' · '+date+'\n'+(won?session.state.guesses.length:'X')+'/6'+(session.state.hint?t(' · uz pomoć ✧',' · уз помоћ ✧'):'')+'\n\n'+session.state.guesses.map(g=>score(g,session.answer).map(m=>emoji[m]).join('')).join('\n')+'\n\n'+url;
+  if(podeli({vrsta:'igra',id:'tajna-rec',naslov:t('TAJNA |reč','ТАЈНА |реч'),rezultat:(won?session.state.guesses.length:'X')+'/6',opis:(session.practice?t('Proba','Проба'):date.split('-').reverse().map(Number).join('. ')+'.')+(session.state.hint?t(' · uz pomoć ✧',' · уз помоћ ✧'):''),redovi:session.state.guesses.map(g=>score(g,session.answer)),tekst:text.replace('\n\n'+url,''),upit:'igra=tajna-rec',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  const keyboardMarks:Record<string,Mark>={};const ranks={absent:1,present:2,correct:3};
@@ -130,7 +140,7 @@ export default function TajnaRec({enablePractice=false,startInPractice=false,ass
   if(e.key==='Enter'||e.key==='Backspace'||normalizeKey(e.key)){e.preventDefault();press(e.key);root.current?.focus({preventScroll:true})}
  }}>
  <header className={s.header}><div className={s.title}><span className={s.brand}>{t('TAJNA','ТАЈНА')} <em>{t('reč','реч')}</em></span>{date&&<time dateTime={date}>{dateLabel(date,script)}</time>}</div>
- <div className={s.tools}>{!forced&&<div className={s.language} aria-label={t('Pismo','Писмо')}>{(['cyr','lat'] as Script[]).map(x=><button key={x} aria-pressed={script===x} className={script===x?s.active:''} onClick={()=>{setScript(x);safeWrite(storagePrefix+'-script',x);setNotice('')}}>{x==='cyr'?'Ћир':'Lat'}</button>)}</div>}<button className={s.help} aria-label={helpTitle} onClick={()=>setModal('help')}>?</button></div></header>
+ <div className={s.tools}>{headerExtra}{!forced&&<div className={s.language} aria-label={t('Pismo','Писмо')}>{(['cyr','lat'] as Script[]).map(x=><button key={x} aria-pressed={script===x} className={script===x?s.active:''} onClick={()=>{setScript(x);safeWrite(storagePrefix+'-script',x);setNotice('')}}>{x==='cyr'?'Ћир':'Lat'}</button>)}</div>}<button className={s.help} aria-label={helpTitle} onClick={()=>setModal('help')}>?</button></div></header>
  {loadError?<div className={s.loading} role="alert">{t('Igra se nije učitala.','Игра се није учитала.')} <button className={s.secondary} onClick={()=>setReload(x=>x+1)}>{t('Pokušaj ponovo','Покушај поново')}</button></div>:!session?<p className={s.loading} role="status">{t('Učitavanje igre…','Учитавање игре…')}</p>:<section className={s.game} aria-label={t('Tabla i tastatura','Табла и тастатура')}>
  <div className={s.play}>
  <div className={s.top}><span>{done?t('Izazov završen','Изазов завршен'):t('Pokušaj','Покушај')+' '+(session.state.guesses.length+1)+' / 6'}</span>{session.practice&&<span className={s.chip}>{t('PROBA','ПРОБА')}</span>}<button className={`${s.hint} ${locked?s.locked:''}`} onClick={useHint}><span aria-hidden="true">✧ </span>{hintTitle}<span aria-hidden="true"> ↗︎</span></button></div>

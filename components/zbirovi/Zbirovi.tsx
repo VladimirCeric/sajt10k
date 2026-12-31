@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {Lightbulb,RotateCcw,Undo2} from 'lucide-react';
 import {SIZE,makePuzzle,sums,type Level} from '@/lib/zbirovi/engine';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Zbirovi.module.css';
 
@@ -67,6 +68,7 @@ export default function Zbirovi({storagePrefix='zbirovi-v1',locale,autoHelp=true
  async function share(){
   const url=shareUrl||location.origin+location.pathname;const L=LEVELS.find(l=>l.id===lvl)!;
   const text=t('Zbirovi','Збирови')+' · '+t(L.lat,L.cyr)+` ${n}×${n} · `+mmss(secs)+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:'')+`\n\n${url}`;
+  if(podeli({vrsta:'igra',id:'zbirovi',naslov:t('Zbirovi','Збирови'),rezultat:mmss(secs),opis:t(L.lat,L.cyr)+` ${n}×${n}`+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''),tekst:text.replace('\n\n'+url,''),upit:'igra=zbirovi',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  const helpTitle=t('Kako se igra Zbirovi?','Како се игра Збирови?');

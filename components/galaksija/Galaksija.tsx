@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Galaksija.module.css';
 import {drawEmoji} from '@/lib/emoji-sprite';
@@ -150,6 +151,7 @@ export default function Galaksija({storagePrefix='galaksija-v1',locale,autoHelp=
  async function share(){
   const url=shareUrl||location.origin+location.pathname;
   const text=t('Osvajanje galaksije','Освајање галаксије')+` · ${res.score} ${t('poena','поена')} · ${t('nivo','ниво')} ${res.level}\n\n${url}`;
+  if(podeli({vrsta:'igra',id:'galaksija',naslov:t('Osvajanje |galaksije','Освајање |галаксије'),rezultat:String(res.score),opis:t('poena','поена')+` · ${t('nivo','ниво')} ${res.level}`,tekst:text.replace('\n\n'+url,''),upit:'igra=galaksija',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  const helpTitle=t('Kako se igra Osvajanje galaksije?','Како се игра Освајање галаксије?');

@@ -1,4 +1,7 @@
-import TajnaRec from '@/components/tajna-rec/TajnaRec';
+import IgraIliCrtica from '@/components/IgraIliCrtica';
+import {crticeZa,crticeUi,crtez,primerReci} from '@/lib/crtice';
+import {dailyAnswer} from '@/lib/tajna-rec/engine.mjs';
+import tajnaRaspored from '@/public/tajna-rec/schedule.json';
 import {gameById} from '@/lib/games';
 import {weeklyGame} from '@/lib/weekly-game';
 import {liveWhere} from '@/lib/visibility';
@@ -16,15 +19,35 @@ import {musicVibe,nightScene} from '@/lib/fx-vibe';
 import {parseOverrides,WEATHER_KEY} from '@/lib/weather';
 import {getUser} from '@/lib/auth';
 import {db} from '@/lib/db';import {localeOf,localized,ui} from '@/lib/i18n';import {belgradeParts,expandDay,localDateOffset} from '@/lib/schedule';
+import type {Metadata} from 'next';
+import PodelaDialog from '@/components/PodelaDialog';
+import {izasla,naslovCrtice} from '@/lib/crtice';
+import {adresaSajta} from '@/lib/adresa';
 export const dynamic='force-dynamic';
+
+type Upit={tekst?:string;pregled?:string;crtica?:string;igra?:string};
+/** Slika, naslov i opis koje društvene mreže i aplikacije za poruke prikazuju uz podeljeni link. */
+export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Upit>}):Promise<Metadata>{
+ const {tekst,crtica,igra}=await searchParams,locale=localeOf((await params).locale),cyr=locale==='sr-cyrl',osnova=await adresaSajta(),danas=belgradeParts(new Date()).date;
+ const kartica=(title:string,description:string,slika:string,alt=title):Metadata=>({title,description,openGraph:{title,description,siteName:'Radio 10k',type:'website',locale:cyr?'sr_Cyrl_RS':'sr_Latn_RS',images:[{url:slika.startsWith('http')?slika:osnova+slika,width:1200,height:630,alt}]},twitter:{card:'summary_large_image'}});
+ const opis=cyr?'Студентски интернет радио ВИШЕР-а':'Studentski internet radio VIŠER-a',slika=(ime:string)=>`/podela/${ime}-${cyr?'cir':'lat'}.jpg`;
+ if(tekst){const p=await db.post.findFirst({where:{slug:tekst,state:'PUBLISHED',date:{not:null,lte:danas}},include:{translations:true}});
+  if(p){const tr=localized(p.translations,locale),m=kartica(stripMarkers(tr?.title??p.slug),stripMarkers(tr?.lead??'')||albUi(locale).title,p.imageUrl?`/_next/image?url=${encodeURIComponent(p.imageUrl)}&w=1200&q=75`:slika('radio-10k'));
+   if(p.imageUrl&&m.openGraph)m.openGraph.images=[{url:`${osnova}/_next/image?url=${encodeURIComponent(p.imageUrl)}&w=1200&q=75`}];return m}}
+ const c=crticeUi(locale);
+ if(izasla(crtica,danas))return kartica(naslovCrtice(crtica,locale),`${c.ime} ${c.ime2} · Radio 10k`,slika(`crtica-${crtica}`));
+ const g=gameById(igra);
+ if(g||igra==='tajna-rec')return kartica(g?(cyr?g.name.cyr:g.name.lat):c.kaReci,cyr?'Играј док слушаш Радио 10k':'Igraj dok slušaš Radio 10k',slika(`igra-${g?g.id:'tajna-rec'}`));
+ return kartica('Radio 10K | VIŠER',opis,slika('radio-10k'));
+}
 
 const stroke={fill:'none',stroke:'#c3c8de',strokeWidth:1.3,strokeLinecap:'round' as const,strokeLinejoin:'round' as const};
 function Info({icon,k,v,d,x,src,fx}:{icon:React.ReactNode;k:string;v:string;d:string;x?:string;src?:React.ReactNode;fx?:{kind:FxKind;order:number}}){
  return <article className="sc4 s-info">{fx&&<CardFx kind={fx.kind} order={fx.order}/>}{icon}<div><div className="kr"><span className="k">{k}</span>{src&&<span className="src">{src}</span>}</div><p className="v">{v}</p><p className="d">{d}</p>{x&&<p className="x">{x}</p>}</div></article>;
 }
 
-export default async function Home({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{tekst?:string;pregled?:string}>}){
- const {tekst,pregled}=await searchParams;
+export default async function Home({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Upit>}){
+ const {tekst,pregled,crtica,igra}=await searchParams;
  const locale=localeOf((await params).locale),t=ui[locale],real=belgradeParts(new Date());
  // Pregled za izabrani dan: samo prijavljen administrator (?pregled=GGGG-MM-DD); vide se i nacrti.
  const pv=pregled&&/^\d{4}-\d{2}-\d{2}$/.test(pregled)&&await getUser()?pregled:null;
@@ -56,6 +79,8 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
  for(const p of pinned)if(p.position&&!placed[p.position-1])placed[p.position-1]=p;
  const restP=pool.filter(p=>!placed.includes(p)).sort((a,b)=>(b.date??'').localeCompare(a.date??''));
  const postRows=placed.map(p=>p??restP.shift()??null).filter((p):p is typeof pool[number]=>!!p);
+ // Podeljen link ka starijem tekstu koji više nije među poslednja tri: učitaj i njega.
+ if(tekst&&!postRows.some(p=>p.slug===tekst)){const stariji=await db.post.findFirst({where:{...liveP,slug:tekst},include:{translations:true}});if(stariji)postRows.push(stariji)}
  const texts:AlbText[]=postRows.map(pr=>{const tr=pr.translations.find(x=>x.locale===locale)??pr.translations.find(x=>x.locale==='sr-latn')??pr.translations[0];
   let imgs:BodyImage[]=[];try{imgs=(JSON.parse(pr.bodyImages) as BodyImage[]).map(im=>({...im,alt:toScript(im.alt??'',locale)}))}catch{}
   const [py,pm,pd]=(pr.date??bp.date).split('-').map(Number),body=stripMarkers(tr?.body??'');
@@ -75,7 +100,7 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
  const items=rows.map(r=>r.item);
  const initial=Math.max(0,rows.findIndex(r=>r.slotId===(found>=0?slots[found].id:'')));
  const [y,m,d]=bp.date.split('-').map(Number),dateText=`${t.days[bp.day]}, ${d}. ${t.months[m-1]} ${y}.`;
- const wk1=weeklyGame(bp.date),wk0=choice&&gameById(choice.game)?{game:choice.game,until:localDateOffset(localDateOffset(bp.date,-((bp.day+6)%7)),6)}:wk1,wk=wk0,[uy,um,ud]=wk.until.split('-').map(Number),untilText=`${ud}. ${um}. ${uy}.`;
+ const wk1=weeklyGame(bp.date),wk0=choice&&gameById(choice.game)?{game:choice.game,until:localDateOffset(localDateOffset(bp.date,-((bp.day+6)%7)),6)}:wk1,wk=wk0,cui=crticeUi(locale);
  return <>
   {pv&&<div role="status" style={{background:'#dc5cf7',color:'#120b1b',padding:'10px 16px',textAlign:'center',fontWeight:700}}>Pregled sajta za {dateText} · vide se i nacrti, ovo ne vide posetioci · <a href={`/admin/najave?date=${pv}`} style={{textDecoration:'underline'}}>nazad u administraciju</a> · <a href={`/${locale}`} style={{textDecoration:'underline'}}>izađi iz pregleda</a></div>}
   <section id="danas" aria-labelledby="danas-h" className="s-today">
@@ -89,10 +114,11 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
   <section id="igre" aria-labelledby="igre-h" className="s-games">
   <h2 id="igre-h" className="sf-head">{t.games}</h2>
   <div className="s-games-grid">
-   <GameCard tag={t.tajnaTag}><TajnaRec locale={locale} autoHelp={false}/></GameCard>
-   <GameCard tag={`${t.weeklyTag} ${untilText}`}>{(()=>{const G=(gameById(wk.game)??gameById(wk1.game))!.Component;return <G locale={locale} autoHelp={false}/>})()}</GameCard>
+   <IgraIliCrtica locale={locale} ui={cui} crtice={crticeZa(bp.date,locale,crtica)} pocetni={izasla(crtica,bp.date)?'crtice':igra==='tajna-rec'?'rec':'izbor'} primer={primerReci(dailyAnswer(tajnaRaspored,bp.date))} crtez={crtez()}/>
+   <GameCard sub={cui.novaIgra}>{(()=>{const G=(gameById(wk.game)??gameById(wk1.game))!.Component;return <G locale={locale} autoHelp={false}/>})()}</GameCard>
   </div>
  </section>
  {texts.length>0&&<Albukerki texts={texts} initial={tekst??''} locale={locale} ui={albUi(locale)}/>}
  <ProgramTable locale={locale} days={t.days}/>
+ <PodelaDialog locale={locale}/>
  </>}

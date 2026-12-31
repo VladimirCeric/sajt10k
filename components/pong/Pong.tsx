@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
+import {podeli} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Pong.module.css';
 
@@ -84,6 +85,7 @@ export default function Pong({storagePrefix='pong-v1',locale,autoHelp=true,share
  async function share(){
   const url=shareUrl||location.origin+location.pathname;const L=LEVELS.find(l=>l.id===lvl)!;
   const text=t('Ping-pong','Пинг-понг')+' · '+t(L.lat,L.cyr)+` · ${score[0]}:${score[1]} · `+mmss(res.t)+`\n\n${url}`;
+  if(podeli({vrsta:'igra',id:'pong',naslov:t('Ping-|pong','Пинг-|понг'),rezultat:`${score[0]} : ${score[1]}`,opis:t(L.lat,L.cyr)+' · '+mmss(res.t),tekst:text.replace('\n\n'+url,''),upit:'igra=pong',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  const helpTitle=t('Kako se igra Ping-pong?','Како се игра Пинг-понг?');
