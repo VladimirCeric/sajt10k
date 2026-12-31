@@ -2,7 +2,10 @@
 // Ako prozora nema (igra ubačena negde drugde), podeli() vraća false i igra kopira tekst kao i ranije.
 import type {Crtica} from '@/lib/crtice';
 type Osnovno={naslov:string;tekst:string;/** npr. „igra=pong“ */upit:string;/** npr. „igre“ */sidro:string};
-export type Podela=Osnovno&({vrsta:'igra';id:string;rezultat:string;opis:string;redovi?:string[][]}|{vrsta:'crtica';crtica:Crtica}|{vrsta:'tekst';slika:string|null});
+/** Kartica igre „Izvini, Milka!“: odštampan račun, a kazna i zbir su dopisani rukom. */
+type StavkaRacuna={ime:string;iznos:string;sitno?:string};
+export type Racun={naslov:string;razlog:string;redovi:string[][];kazna:StavkaRacuna;ukupno:StavkaRacuna;potpis:string};
+export type Podela=Osnovno&({vrsta:'igra';id:string;rezultat:string;opis:string;redovi?:string[][];racun?:Racun}|{vrsta:'crtica';crtica:Crtica}|{vrsta:'tekst';slika:string|null});
 export const DOGADJAJ='radio10k:podeli';
 export const podeli=(p:Podela)=>!window.dispatchEvent(new CustomEvent(DOGADJAJ,{detail:p,cancelable:true}));
 
@@ -25,9 +28,26 @@ async function podnozje(c:Ctx,w:number,h:number,levo:string){
  c.textAlign='left';c.fillStyle=SIVA;c.fillText(levo,60,h-56);
 }
 
+async function nacrtajRacun(c:Ctx,r:Racun,pozadina:string){
+ const X=60,Y=190,SI=960,VI=1040,N="Milka,'Inter Variable',sans-serif",RUKA="'Milka rukom',cursive",TAMNO='#1b1a26',CRVENO='#c3202f',PLAVO='#1d3fbf';
+ try{const s=await ucitaj(pozadina),k=Math.max(SI/s.width,VI/s.height),w=s.width*k,h=s.height*k;c.save();zaobljen(c,X,Y,SI,VI,22);c.clip();c.drawImage(s,X+(SI-w)/2,Y+(VI-h)/2,w,h);c.fillStyle='#0a0d1a99';c.fillRect(X,Y,SI,VI);c.restore()}catch{}
+ const sve=r.naslov+r.razlog+r.redovi.flat().join('')+r.potpis,ruka=r.kazna.ime+r.kazna.iznos+(r.kazna.sitno??'')+r.ukupno.ime+r.ukupno.iznos;
+ await Promise.all([font(`700 50px ${N}`,sve),font(`700 32px ${TEKST}`,sve),font(`500 32px ${TEKST}`,sve),font(`700 60px ${RUKA}`,ruka)]);
+ c.font=`700 48px ${N}`;const W=780,l=54,nas=prelom(c,r.naslov,W-2*l-20),H=862-(nas.length>1?0:30)-(r.kazna.sitno?0:40);c.save();c.translate(540,Y+VI/2);c.rotate(-.021);c.translate(-W/2,-H/2);
+ c.shadowColor='#0009';c.shadowBlur=60;c.shadowOffsetY=24;c.fillStyle='#fff8e6';zaobljen(c,0,0,W,H,18);c.fill();c.shadowColor='transparent';
+ const pisi=(x:string,f:string,boja:string,px:number,py:number,por:CanvasTextAlign,max=W-2*l)=>{c.font=f;c.fillStyle=boja;c.textAlign=por;c.fillText(x,px,py,max)};
+ let y=nas.length>1?88:112;for(const n of nas){pisi(n,`700 48px ${N}`,TAMNO,W/2,y,'center');y+=54}
+ pisi(r.razlog,`700 31px ${TEKST}`,TAMNO,W/2,y+2,'center');y+=36;
+ for(const [a,b] of r.redovi){c.strokeStyle='#1b1a2650';c.lineWidth=2;c.setLineDash([8,7]);c.beginPath();c.moveTo(l,y);c.lineTo(W-l,y);c.stroke();c.setLineDash([]);pisi(a,`500 31px ${TEKST}`,TAMNO,l,y+46,'left');pisi(b,`700 32px ${N}`,TAMNO,W-l,y+46,'right');y+=68}
+ y+=54;pisi(r.kazna.ime,`700 62px ${RUKA}`,CRVENO,l+4,y,'left',440);pisi(r.kazna.iznos,`700 62px ${RUKA}`,CRVENO,W-l,y,'right',260);if(r.kazna.sitno){y+=40;pisi(r.kazna.sitno,`700 40px ${RUKA}`,CRVENO,l+4,y,'left')}
+ y+=26;c.strokeStyle=PLAVO;c.lineWidth=5;c.lineCap='round';for(const [p,q] of [[0,8],[14,-6]]){c.beginPath();c.moveTo(l+p,y+(p?13:4));c.bezierCurveTo(l+170,y+(p?6:-4),l+330,y+(p?18:10),W-l+(q-10),y+(p?8:-1));c.stroke()}
+ y+=112;pisi(r.ukupno.ime,`700 60px ${RUKA}`,PLAVO,l+4,y-10,'left',330);pisi(r.ukupno.iznos,`700 118px ${RUKA}`,PLAVO,W-l,y,'right',350);
+ pisi(r.potpis,`700 30px ${TEKST}`,TAMNO,W/2,Math.min(H-38,y+66),'center');c.restore();
+}
 async function slikaIgre(p:Extract<Podela,{vrsta:'igra'}>,cyr:boolean){
  const W=1080,H=1350,{p:pl,c}=await platno(W,H);
  await dvobojno(c,p.naslov,60,140,84,690);await logo(c,W-60-190,58,190);
+ if(p.racun){await nacrtajRacun(c,p.racun,`/podela/tabla-${p.id}.webp`);await podnozje(c,W,H,cyr?'Можеш ли боље?':'Možeš li bolje?');return pl}
  const y0=215,vis=690;
  if(p.redovi){ // Tajna reč: samo boje, bez slova, da se rešenje ne otkrije
   const a=104,g=12,n=p.redovi.length,sir=5*a+4*g,x=(W-sir)/2,y=y0+(vis-(n*a+(n-1)*g))/2,B:Record<string,string>={correct:'#287a64',present:'#c5a456',absent:'#2c3254'};

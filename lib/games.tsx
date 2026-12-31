@@ -13,6 +13,7 @@ import Zbirovi from '@/components/zbirovi/Zbirovi';
 import Pong from '@/components/pong/Pong';
 import Galaksija from '@/components/galaksija/Galaksija';
 import SuperPrase from '@/components/super-prase/SuperPrase';
+import IzviniMilka from '@/components/izvini-milka/IzviniMilka';
 
 export type GameProps={locale:string;autoHelp?:boolean};
 export type WeeklyGameDef={id:string;name:{cyr:string;lat:string};Component:ComponentType<GameProps>};
@@ -27,6 +28,7 @@ export const WEEKLY_GAMES:WeeklyGameDef[]=[
  {id:'pong',name:{cyr:'Пинг-понг',lat:'Ping-pong'},Component:Pong as ComponentType<GameProps>},
  {id:'galaksija',name:{cyr:'Освајање галаксије',lat:'Osvajanje galaksije'},Component:Galaksija as ComponentType<GameProps>},
  {id:'super-prase',name:{cyr:'Супер-прасе',lat:'Super-prase'},Component:SuperPrase as ComponentType<GameProps>},
+ {id:'izvini-milka',name:{cyr:'Извини, Милка!',lat:'Izvini, Milka!'},Component:IzviniMilka as ComponentType<GameProps>},
  // {id:'nova-igra',name:{cyr:'Нова игра',lat:'Nova igra'},Component:NovaIgra as ComponentType<GameProps>},
 ];
 export const gameById=(id?:string|null)=>WEEKLY_GAMES.find(g=>g.id===id);
