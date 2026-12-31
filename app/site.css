@@ -35,9 +35,11 @@
 .s-tab-min{font-size:15px;font-weight:700;color:#9aa1bd}
 .s-tab-name{font-size:16px;font-weight:600;line-height:1.25;color:#c3c8de}
 .s-tl-fill{position:absolute;left:6px;bottom:-1px;width:calc(100% + 18px);height:2px;border-radius:2px;background:linear-gradient(90deg,#e879c9,#b9a4f5);transform-origin:left;transform:scaleX(0);animation:s-tl-fill 7s linear forwards}
+/* Dve emisije dele celu širinu (druga stoji tačno iznad treće kartice ispod), a linija se puni do strelice. */
+.s-tabs.is-two{grid-auto-columns:calc((100% - 32px)/2);column-gap:32px;padding-right:0}.s-tabs.is-two .s-tl-fill{width:calc(100% + 26px)}.s-tabs.is-two .s-tab:last-child .s-tl-fill{width:calc(100% - 38px)}
 @keyframes s-tl-fill{to{transform:scaleX(1)}}
 /* Sve najave dana stoje jedna preko druge, pa je visina uvek ista i strana se ne pomera pri smeni. */
-.s-stages{display:grid;margin-bottom:28px}.s-stages>.s-stage{grid-area:1/1;visibility:hidden}.s-stages>.s-stage.is-on{visibility:visible;animation:s-fade .45s ease}
+.s-stages{display:grid}.s-stages>.s-stage{grid-area:1/1;visibility:hidden}.s-stages>.s-stage.is-on{visibility:visible;animation:s-fade .45s ease}
 @keyframes s-fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.s-tl-fill{display:none}.s-stage{animation:none}}
 .s-tab[aria-pressed=true] .s-dot{background:#e879c9;border-color:#e879c9}
@@ -53,9 +55,11 @@
 .s-ep-label{font-size:12px;font-weight:700;letter-spacing:1px;color:#e879c9}
 .s-ep-title{margin:0;font-size:34px;line-height:1.12}
 .s-ep-text{margin:0;font-size:18px;line-height:1.6;color:#c3c8de}
-.s-ep-meta{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.4;color:#9aa1bd}.s-ep-meta p{margin:0}.s-ep-meta a{color:#c3c8de;text-decoration:none}.s-ep-meta a:hover,.s-ep-meta a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:3px}
-.s-faces{display:flex;flex:none;margin:-4px 0}.s-faces>*{width:28px;height:28px;border-radius:50%;object-fit:cover;box-sizing:border-box;border:1px solid #5a5f86;background:#141831;display:grid;place-items:center;font-size:10px;font-weight:700;color:#c3c8de}.s-faces>*+*{margin-left:-8px}
-.s-ep-quote{margin:-2px 0 -34px;height:22px;font-size:15px;line-height:22px;font-style:italic;color:#c3c8de;white-space:nowrap;overflow:hidden}
+.s-ep-meta{display:flex;align-items:center;gap:14px;margin-top:4px;font-size:14px;line-height:1.4;color:#9aa1bd}
+.s-c-text{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.s-c-names{margin:0}.s-c-names a{color:inherit;text-decoration:none}.s-c-host,.s-c-sound{color:#c3c8de;font-weight:500}.s-c-names a:hover,.s-c-names a:focus-visible{text-decoration:underline;text-underline-offset:3px}
+.s-faces{display:flex;flex:none}.s-faces>*{width:32px;height:32px;border-radius:50%;object-fit:cover;box-sizing:border-box;border:1px solid #5a5f86;box-shadow:0 0 0 2px #0a0d1a;background:#141831;display:grid;place-items:center;font-size:11px;font-weight:600;color:#c3c8de}.s-faces>*+*{margin-left:-6px}.s-faces>.is-sound+.is-host{margin-left:6px}
+.s-ep-quote{margin:0;height:0;font-family:'Montserrat Alternates','Inter Variable',Arial,sans-serif;font-weight:600;font-size:16px;line-height:23px;font-feature-settings:'locl' 0;color:#fff;white-space:nowrap;overflow:hidden}
+.has-quote .s-ep-quote{height:23px}.has-quote .s-faces>*{width:46px;height:46px;font-size:14px}.has-quote .s-faces>*+*{margin-left:-10px}.has-quote .s-faces>.is-sound+.is-host{margin-left:8px}.s-ep-meta:not(.has-quote) .s-c-text{gap:0}
 .s-ab-person{scroll-margin-top:24px}
 .s-info{border-top:1px solid #2c3254;padding-top:22px;display:flex;align-items:flex-start;gap:18px}
 .s-info svg{flex:none;display:block}
@@ -188,8 +192,9 @@
 @media(max-width:900px){
  .sg{grid-template-columns:1fr}.sc4,.sc12{grid-column:auto}
  .s-stage{grid-template-columns:1fr}.s-stage>.s-ep-img,.s-stage>.s-ep-body{grid-column:auto}
- .s-ep-quote{display:none}
+ .s-ep-quote{display:none}.has-quote .s-faces>*{width:32px;height:32px;font-size:11px}
  .s-tabs{grid-column:1/-1;grid-auto-columns:calc((100% - 24px)/3);column-gap:12px;overflow-x:auto;padding-right:0;min-width:0}
+ .s-tabs.is-two{grid-auto-columns:calc((100% - 12px)/2);column-gap:12px}.s-tabs.is-two .s-tl-fill{width:calc(100% + 6px)}.s-tab:last-child .s-tl-fill{width:calc(100% - 38px)}
  .s-tab{flex-direction:column;align-items:flex-start;gap:10px}
  .s-thumb{width:56px;height:56px;border-radius:11px;font-size:26px}
  .s-tab-text{padding-top:0;gap:2px}

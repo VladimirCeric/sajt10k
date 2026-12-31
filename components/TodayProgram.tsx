@@ -6,22 +6,28 @@ export type TodayItem={id:string;minute:string;title:string;icon:string;thumb:st
 export type TodayLabels={title:string;hint:string;group:string;next:string;empty:string};
 
 const initials=(n:string)=>{const w=n.split(/\s+/).filter(Boolean);return ((w[0]?.[0]??'')+(w.length>1?w[w.length-1][0]:'')).toLocaleUpperCase()};
-const Names=({label,list}:{label:string;list:PotpisOsoba[]})=><span>{label}: {list.map((p,i)=><span key={i}>{i>0&&', '}{p.href?<a href={p.href}>{p.name}</a>:p.name}</span>)}</span>;
-/** „(slika) Epizoda 4 · Vodi: … · Zvuk: …“. Ko nema sliku, dobija inicijale; gost samo ime. */
+const Face=({p,cls}:{p:PotpisOsoba;cls:string})=>p.imageUrl?<img className={cls} src={p.imageUrl} alt="" aria-hidden="true"/>:<span className={cls} aria-hidden="true">{initials(p.name)}</span>;
+const Names=({label,list,cls}:{label:string;list:PotpisOsoba[];cls:string})=><span><span className={cls}>{label}:</span> {list.map((p,i)=><span key={i}>{i>0&&', '}{p.href?<a href={p.href}>{p.name}</a>:p.name}</span>)}</span>;
+/** Potpis: levo zvuk, malo odvojeno slike voditelja (preklopljene), odmah uz njihovu rečenicu; ispod nje imena istim redom.
+ *  Ko radi oba posla ima jednu sliku; ko nema sliku dobija inicijale; gost ima samo ime.
+ *  Rečenica se vidi samo kad opis ima do tri reda i kad cela staje u jedan red; inače ne zauzima mesto. */
 function Credits({it}:{it:TodayItem}){
- const parts=[it.epNo&&<span key="e">{it.epNo}</span>,it.hosts.length>0&&<Names key="h" label={it.hostLabel} list={it.hosts}/>,it.sounds.length>0&&<Names key="s" label={it.soundLabel} list={it.sounds}/>].filter(Boolean);
- if(!parts.length)return null;const faces=it.hosts.filter(p=>p.known);
- return <div className="s-ep-meta">{faces.length>0&&<span className="s-faces" aria-hidden="true">{faces.map((p,i)=>p.imageUrl?<img key={i} src={p.imageUrl} alt=""/>:<span key={i}>{initials(p.name)}</span>)}</span>}
-  <p>{parts.map((x,i)=><span key={i}>{i>0&&' · '}{x}</span>)}</p></div>}
-/** Rečenica voditelja stoji u praznom prostoru ispod potpisa i ne menja visinu; vidi se samo kad opis ima do tri reda i kad cela staje u jedan red. */
-function Quote({text}:{text:string}){
- const ref=useRef<HTMLParagraphElement>(null),[ok,setOk]=useState(false);
- useEffect(()=>{const q=ref.current,b=q?.parentElement;if(!q||!b)return;
-  const check=()=>{const d=b.querySelector<HTMLElement>('.s-ep-text'),m=b.querySelector<HTMLElement>('.s-ep-meta');
+ const ref=useRef<HTMLDivElement>(null),[ok,setOk]=useState<boolean|null>(null);
+ useEffect(()=>{const m=ref.current,b=m?.closest<HTMLElement>('.s-ep-body');if(!m||!b||!it.quote)return;
+  const check=()=>{const q=m.querySelector<HTMLElement>('.s-ep-quote'),d=b.querySelector<HTMLElement>('.s-ep-text');if(!q)return;
    const rows=d?Math.round(d.offsetHeight/parseFloat(getComputedStyle(d).lineHeight)):0;
-   setOk(rows<=3&&(m?.offsetHeight??0)<40&&q.scrollWidth<=q.clientWidth)};
-  check();const o=new ResizeObserver(check);o.observe(b);document.fonts?.ready.then(check);return()=>o.disconnect()},[text]);
- return <p ref={ref} className="s-ep-quote" style={ok?undefined:{visibility:'hidden'}} aria-hidden={!ok}>„{text}“</p>}
+   // Računa se uvek sa velikim slikama (46 px, preklop 10), da prikazivanje rečenice ne menja sopstveni uslov.
+   const n=m.querySelectorAll('.s-faces>*').length,free=m.clientWidth-(n?46*n-10*(n-1)+14+(m.querySelector('.is-sound+.is-host')?18:0):0);
+   const r=document.createRange();r.selectNodeContents(q);
+   setOk(rows<=3&&q.offsetWidth>0&&r.getBoundingClientRect().width<=free)};
+  check();const o=new ResizeObserver(check);o.observe(b);document.fonts?.ready.then(check);return()=>o.disconnect()},[it.quote]);
+ const parts=[it.epNo&&<span key="e">{it.epNo}</span>,it.sounds.length>0&&<Names key="s" cls="s-c-sound" label={it.soundLabel} list={it.sounds}/>,it.hosts.length>0&&<Names key="h" cls="s-c-host" label={it.hostLabel} list={it.hosts}/>].filter(Boolean);
+ if(!parts.length&&!it.quote)return null;
+ const hosts=it.hosts.filter(p=>p.known),sounds=it.sounds.filter(p=>p.known&&!it.hosts.some(h=>h.name===p.name));
+ return <div ref={ref} className={'s-ep-meta'+(it.quote&&ok!==false?' has-quote':'')}>
+  {hosts.length+sounds.length>0&&<span className="s-faces" aria-hidden="true">{sounds.map((p,i)=><Face key={`s${i}`} p={p} cls="is-sound"/>)}{hosts.map((p,i)=><Face key={i} p={p} cls="is-host"/>)}</span>}
+  <div className="s-c-text">{it.quote&&<p className="s-ep-quote" style={ok?undefined:{visibility:'hidden'}} aria-hidden={!ok}>„{it.quote}“</p>}
+   {parts.length>0&&<p className="s-c-names">{parts.map((x,i)=><span key={i}>{i>0&&' · '}{x}</span>)}</p>}</div></div>}
 
 export default function TodayProgram({items,initial,t}:{items:TodayItem[];initial:number;t:TodayLabels}){
  const [sel,setSel]=useState(Math.min(Math.max(initial,0),Math.max(items.length-1,0)));
@@ -40,7 +46,7 @@ export default function TodayProgram({items,initial,t}:{items:TodayItem[];initia
     <h1 id="danas-h" className="sf-head">{t.title}</h1>
     <p>{t.hint}</p>
    </div>
-   <div ref={box} className="s-tabs" role="group" aria-label={t.group}>
+   <div ref={box} className={"s-tabs"+(items.length===2?" is-two":"")} role="group" aria-label={t.group}>
     {items.map((it,i)=><button key={it.id} className="s-tab" aria-pressed={i===sel} onClick={()=>pick(i)}>
      <span className="s-dot" aria-hidden="true"/>
      {auto&&i===sel&&<span key={sel} className="s-tl-fill" aria-hidden="true" style={{animationPlayState:hold?'paused':'running'}} onAnimationEnd={()=>setSel((sel+1)%items.length)}/>}
@@ -57,7 +63,6 @@ export default function TodayProgram({items,initial,t}:{items:TodayItem[];initia
     <h3 className="s-ep-title sf-head">{it.epTitle}</h3>
     {it.text&&<p className="s-ep-text">{it.text}</p>}
     <Credits it={it}/>
-    {it.quote&&<Quote text={it.quote}/>}
    </div></div>)}
   </div>:<p className="sc12" style={{color:'#9aa1bd'}}>{t.empty}</p>}
  </>;
