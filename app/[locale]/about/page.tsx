@@ -35,7 +35,7 @@ export default async function About({params}:{params:Promise<{locale:string}>}){
 
   {students.length>0&&<section id="studenti" aria-labelledby="studenti-h" className="s-ab-sec">
    <div><h2 id="studenti-h" className="sf-head">{ui.students}</h2><p className="s-ab-sub">{ui.studentsSub}</p></div>
-   <div className="s-ab-people">{students.map(x=><article key={x.id} className="s-ab-person">
+   <div className="s-ab-people">{students.map(x=><article key={x.id} id={`osoba-${x.id}`} className="s-ab-person">
     {x.imageUrl?<img src={x.imageUrl} alt={x.t?.name??''}/>:<div className="s-ab-ph sf-head" role="img" aria-label={x.t?.name??''}>{initials(x.t?.name??'')}</div>}
     <div className="s-ab-pbody"><h3 className="sf-head">{x.t?.name}</h3>
      {x.t?.role&&<span className="s-ab-role">{up(x.t.role)}</span>}

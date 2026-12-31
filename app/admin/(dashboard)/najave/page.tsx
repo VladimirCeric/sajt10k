@@ -2,6 +2,9 @@ import Link from 'next/link';
 import {TimeChange,SkipToggle,StatusSelect,DeleteButton} from '@/components/admin/DayControls';
 import ImagePicker from '@/components/admin/ImagePicker';
 import ScriptField from '@/components/admin/ScriptField';
+import PersonPick from '@/components/admin/PersonPick';
+import {parsePotpis,potpisKey,splitNames,fullName,QUOTE_MAX,OPIS_TRI_REDA,type Osoba} from '@/lib/potpis';
+import {stripMarkers} from '@/lib/translit';
 import {db} from '@/lib/db';
 import {belgradeParts,localDateOffset} from '@/lib/schedule';
 import {toBelgradeLocal,stateLabel} from '@/lib/visibility';
@@ -36,6 +39,14 @@ export default async function Najave({searchParams}:{searchParams:Promise<{date?
  const regular=new Set(rows.map(r=>r.showId));
  const extras=dayEps.filter(e=>!regular.has(e.showId));
  const lat=<T extends {locale:string}>(a:T[])=>a.find(x=>x.locale==='sr-latn')??a[0];
+ // Ekipa sa „O nama“ za menije „Vodi“ i „Zvuk“; za dan bez najave predlaže se izbor iz prethodne najave iste emisije.
+ const people=await db.person.findMany({where:{active:true,kind:{in:['STUDENT','EDITOR','CHIEF']}},include:{translations:true},orderBy:[{sortOrder:'asc'},{createdAt:'asc'}]});
+ const ljudi=people.map(p=>({id:p.id,name:stripMarkers(lat(p.translations)?.name??''),role:stripMarkers(lat(p.translations)?.role??''),imageUrl:p.imageUrl,link:p.kind==='STUDENT'})).filter(p=>p.name);
+ const ekipa:Osoba[]=ljudi;
+ const grupe=(re:RegExp,label:string)=>[{label,names:ljudi.filter(p=>re.test(p.role)).map(p=>p.name)},{label:'Ostali iz ekipe',names:ljudi.filter(p=>!re.test(p.role)).map(p=>p.name)}];
+ const prevEps=await db.episode.findMany({where:{showId:{in:rows.map(r=>r.showId)},airDate:{lt:date},host:{not:''}},orderBy:{airDate:'desc'},distinct:['showId'],select:{showId:true,airDate:true,host:true}});
+ const last=new Map(prevEps.map(e=>[e.showId,e]));
+ const potpisi=new Map((await db.setting.findMany({where:{key:{in:[...dayEps,...prevEps].map(e=>potpisKey(e.showId,e.airDate!))}}})).map(x=>[x.key,x.value]));
  const cells:(string|null)[]=[...Array(lead).fill(null),...Array.from({length:daysIn},(_,i)=>`${monthStart.slice(0,8)}${String(i+1).padStart(2,'0')}`)];
  const msg=sp.msg??'';
  const prevMonth=localDateOffset(monthStart,-1).slice(0,7)+'-01',nextMonth=localDateOffset(monthStart,32).slice(0,7)+'-01';
@@ -85,14 +96,16 @@ export default async function Najave({searchParams}:{searchParams:Promise<{date?
    return <form key={s.key+date} action={saveAnnouncement} className="panel"><input type="hidden" name="date" value={date}/><input type="hidden" name="showId" value={s.showId}/>
     <div className="flex justify-between flex-wrap gap-2 mb-3"><strong className="text-lg">.{String(ep?.slotMinute??s.minute).padStart(2,'0')} · {name}{s.extra?' (dodatna emisija)':''}</strong><span className="muted text-sm">{ep?stateLabel[ep.state]:'Nema najave'}</span></div>
     <ScriptField name="title" label="Naslov epizode" defaultValue={tr?.title} maxLength={140} required/>
-    <ScriptField name="text" label="Kratak opis (do dve rečenice)" defaultValue={tr?.description} rows={3} maxLength={320}/>
+    <ScriptField name="text" label="Kratak opis (do dve rečenice)" defaultValue={tr?.description} rows={3} maxLength={320} warnAt={OPIS_TRI_REDA} warnText="više od tri reda: opis se vidi ceo, ali rečenica voditelja ne"/>
     <div className="inputrow" style={{gridTemplateColumns:'repeat(3,1fr)'}}><ImagePicker label="Slika (16:9)" current={ep?.imageUrl}/>
      <div className="field"><label>Opis slike (za slepe i slabovide)</label><input name="imageAlt" maxLength={250} defaultValue={ep?.imageAlt}/></div>
      {s.slug==='topic-of-week'?<div className="field"><label>Broj epizode</label><input name="episodeNo" type="number" min={1} max={999} defaultValue={ep?.episodeNo??''}/></div>:<div/>}</div>
-    {(()=>{const dual=['cirkus','fonorama'].includes(s.slug),[h1='',h2='']=dual?(ep?.host??'').split(/ (?:i|и) /):[];return <>
-     <div className="inputrow" style={{gridTemplateColumns:'repeat(3,1fr)'}}>{dual?<ScriptField noKeep name="host1" label="Prvi voditelj" defaultValue={h1} maxLength={120}/>:<ScriptField noKeep name="host" label="Voditelj (prazno = ne prikazuje se)" defaultValue={ep?.host??''} maxLength={250}/>}
-      <TimeChange defaultValue={ep?.slotMinute??s.minute} custom={ep?.slotMinute!=null}/><SkipToggle defaultChecked={ep?.skip??false}/></div>
-     {dual&&<div className="inputrow" style={{gridTemplateColumns:'repeat(3,1fr)'}}><ScriptField noKeep name="host2" label="Drugi voditelj (prazno = samo jedan)" defaultValue={h2} maxLength={120}/></div>}</>})()}
+    {(()=>{const prev=ep?undefined:last.get(s.showId),src=ep??prev,pot=parsePotpis(src?potpisi.get(potpisKey(s.showId,src.airDate!)):null);
+     const hosts=splitNames(src?.host??'').map(n=>fullName(n,ekipa)),sounds=pot.sound.map(n=>fullName(n,ekipa));return <>
+     <div className="inputrow" style={{gridTemplateColumns:'repeat(2,1fr)'}}><PersonPick name="host" label="Vodi" defaults={hosts} groups={grupe(/vodi/i,'Voditelji')}/><PersonPick name="sound" label="Zvuk" defaults={sounds} groups={grupe(/zvuk/i,'Dizajneri zvuka')}/></div>
+     {prev&&(hosts.length>0||sounds.length>0)&&<p className="text-sm mb-4" style={{color:'#f0c978'}}>Vodi i Zvuk su predloženi prema najavi od {prev.airDate!.split('-').reverse().map(Number).join('. ')}. Proveri pre čuvanja.</p>}
+     <ScriptField name="quote" label="Rečenica voditelja (nije obavezna; jedan red ispod potpisa, samo na računaru)" defaultValue={ep?pot.quote:''} maxLength={QUOTE_MAX} warnAt={QUOTE_MAX} warnText="predugo, neće stati u jedan red"/>
+     <div className="inputrow" style={{gridTemplateColumns:'repeat(2,1fr)'}}><TimeChange defaultValue={ep?.slotMinute??s.minute} custom={ep?.slotMinute!=null}/><SkipToggle defaultChecked={ep?.skip??false}/></div></>})()}
     <StateFields state={ep?.state} showFrom={ep?.showFrom}/>
     <div className="flex gap-4 items-center justify-between"><button className="btn">Sačuvaj</button>{ep&&<DeleteButton action={removeAnnouncement}/>}</div></form>})}</div>
 

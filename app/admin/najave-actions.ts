@@ -1,5 +1,6 @@
 'use server';
 import {db} from '@/lib/db';import {requireEditor} from '@/lib/auth';import {redirect} from 'next/navigation';import {revalidatePath} from 'next/cache';import {z} from 'zod';
+import {parsePotpis,potpisKey,QUOTE_MAX,type Potpis} from '@/lib/potpis';
 import {gameById} from '@/lib/games';import {saveImage} from '@/lib/upload';import {bothScripts} from '@/lib/translit';import {fromBelgrade} from '@/lib/visibility';
 const str=(f:FormData,k:string)=>String(f.get(k)??'').trim();
 const date=(f:FormData,k='date')=>z.iso.date().parse(str(f,k));
@@ -9,17 +10,24 @@ function stateOf(f:FormData){const s=str(f,'state');
  return {state:'DRAFT' as const,showFrom:null as Date|null}}
 function back(d:string,msg='ok'):never{revalidatePath('/','layout');redirect(`/admin/najave?date=${d}&msg=${msg}`)}
 
+const names=(f:FormData,k:string)=>[...new Set(f.getAll(k).map(x=>String(x).trim().slice(0,80)).filter(Boolean))].slice(0,3);
+/** Zvuk i rečenica voditelja; prazan potpis se ne čuva. */
+async function savePotpis(showId:string,d:string,p:Potpis){const key=potpisKey(showId,d);
+ if(!p.sound.length&&!p.quote){await db.setting.deleteMany({where:{key}});return}
+ const value=JSON.stringify(p);await db.setting.upsert({where:{key},update:{value},create:{key,value}})}
+
 export async function saveAnnouncement(f:FormData){await requireEditor();
  const d=date(f),showId=str(f,'showId');const show=await db.show.findUnique({where:{id:showId}});if(!show)throw new Error('Nepoznata emisija');
  const t=bothScripts(str(f,'title').slice(0,140)),x=bothScripts(str(f,'text').slice(0,320));
  const tr=[{locale:'sr-cyrl',title:t.cyr||show.slug,description:x.cyr},{locale:'sr-latn',title:t.lat||show.slug,description:x.lat}];
  const cur=str(f,'imageUrl'),up=await saveImage(f.get('imageFile'));const imageUrl=up??(f.get('removeImage')==='on'?null:(cur.startsWith('/uploads/')?cur:webUrl.parse(cur)||null)),imageAlt=str(f,'imageAlt').slice(0,250);
  const no=str(f,'episodeNo'),episodeNo=no?z.coerce.number().int().min(1).max(999).parse(no):null;
- const sm=str(f,'slotMinute'),slotMinute=sm===''?null:z.coerce.number().int().min(0).max(59).parse(sm),host=(f.has('host1')?[str(f,'host1'),str(f,'host2')].filter(Boolean).join(' i '):str(f,'host')).slice(0,250),skip=f.get('skip')==='on';
+ const sm=str(f,'slotMinute'),slotMinute=sm===''?null:z.coerce.number().int().min(0).max(59).parse(sm),host=names(f,'host').join(' i '),skip=f.get('skip')==='on';
  const st=stateOf(f);const data={showId,airDate:d,imageUrl,imageAlt,episodeNo,host,slotMinute,skip,...st,publishedAt:st.state==='PUBLISHED'?new Date():null};
  const existing=await db.episode.findFirst({where:{showId,airDate:d}});
  if(existing)await db.episode.update({where:{id:existing.id},data:{...data,translations:{deleteMany:{},create:tr}}});
  else{let slug=`${show.slug}-${d}`;if(await db.episode.findUnique({where:{slug}}))slug+=`-${Date.now().toString(36)}`;await db.episode.create({data:{...data,slug,translations:{create:tr}}})}
+ await savePotpis(showId,d,{sound:names(f,'sound'),quote:str(f,'quote').slice(0,QUOTE_MAX+40)});
  back(d)}
 
 export async function addExtra(f:FormData){await requireEditor();const d=date(f),showId=str(f,'showId');const show=await db.show.findUnique({where:{id:showId}});if(!show)throw new Error('Nepoznata emisija');
@@ -27,13 +35,14 @@ export async function addExtra(f:FormData){await requireEditor();const d=date(f)
  const minute=z.coerce.number().int().min(0).max(59).parse(str(f,'slotMinute')||'0');let slug=`${show.slug}-${d}`;if(await db.episode.findUnique({where:{slug}}))slug+=`-${Date.now().toString(36)}`;
  await db.episode.create({data:{showId,slug,airDate:d,slotMinute:minute,state:'DRAFT',translations:{create:[{locale:'sr-cyrl',title:show.slug,description:''},{locale:'sr-latn',title:show.slug,description:''}]}}});back(d)}
 
-export async function removeAnnouncement(f:FormData){await requireEditor();const d=date(f);await db.episode.deleteMany({where:{showId:str(f,'showId'),airDate:d}});back(d,'deleted')}
+export async function removeAnnouncement(f:FormData){await requireEditor();const d=date(f);await db.episode.deleteMany({where:{showId:str(f,'showId'),airDate:d}});await db.setting.deleteMany({where:{key:potpisKey(str(f,'showId'),d)}});back(d,'deleted')}
 
 export async function copyDay(f:FormData){await requireEditor();const to=date(f,'date'),from=date(f,'from');
  const src=await db.episode.findMany({where:{airDate:from},include:{translations:true}});let n=0;
  for(const e of src){if(await db.episode.findFirst({where:{showId:e.showId,airDate:to}}))continue;
   const show=await db.show.findUnique({where:{id:e.showId}});if(!show)continue;let slug=`${show.slug}-${to}`;if(await db.episode.findUnique({where:{slug}}))slug+=`-${Date.now().toString(36)}`;
-  await db.episode.create({data:{showId:e.showId,slug,airDate:to,imageUrl:e.imageUrl,imageAlt:e.imageAlt,episodeNo:e.episodeNo,state:'DRAFT',translations:{create:e.translations.map(t=>({locale:t.locale,title:t.title,description:t.description}))}}});n++}
+  await db.episode.create({data:{showId:e.showId,slug,airDate:to,imageUrl:e.imageUrl,imageAlt:e.imageAlt,episodeNo:e.episodeNo,host:e.host,state:'DRAFT',translations:{create:e.translations.map(t=>({locale:t.locale,title:t.title,description:t.description}))}}});
+  const p=await db.setting.findUnique({where:{key:potpisKey(e.showId,from)}});if(p)await savePotpis(e.showId,to,parsePotpis(p.value));n++}
  // Muzički specijal i zvuk noći se kopiraju na isti način (samo ako za izabrani dan još nema unosa).
  const feats=await db.dayFeature.findMany({where:{date:from},include:{translations:true}});
  for(const ft of feats){if(await db.dayFeature.findUnique({where:{kind_date:{kind:ft.kind,date:to}}}))continue;

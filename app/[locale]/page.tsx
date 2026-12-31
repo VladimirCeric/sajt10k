@@ -10,6 +10,7 @@ import Albukerki,{type AlbText} from '@/components/Albukerki';
 import {albUi} from '@/lib/albukerki-ui';
 import {parseBody,countWords,readTimeLabel,type BodyImage} from '@/lib/text-body';
 import {stripMarkers} from '@/lib/translit';
+import {findPerson,parsePotpis,potpisKey,splitNames,type Osoba,type PotpisOsoba} from '@/lib/potpis';
 import ProgramTable from '@/components/ProgramTable';
 import GameCard from '@/components/GameCard';
 import TodayProgram,{type TodayItem} from '@/components/TodayProgram';
@@ -88,12 +89,18 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
    img:pr.imageUrl,imgAlt:pr.imageAlt,author:pr.author,blocks:parseBody(body,imgs).map(b=>b.t==='h'?{...b,text:stripMarkers(b.text)}:b)}});
  const up=(x:string)=>x.toLocaleUpperCase(locale==='sr-cyrl'?'sr-Cyrl':'sr-Latn');
  type Row={item:TodayItem;at:number;slotId?:string};
+ // Potpis: ime se povezuje sa osobom na „O nama“; ako je nema (gost, samo ime), ostaje običan tekst.
+ const [people,potRows]=await Promise.all([db.person.findMany({where:{active:true,kind:{in:['STUDENT','EDITOR','CHIEF']}},include:{translations:true}}),
+  db.setting.findMany({where:{key:{in:episodes.map(e=>potpisKey(e.showId,e.airDate!))}}})]);
+ const ekipa:Osoba[]=people.map(p=>({id:p.id,name:localized(p.translations,'sr-latn')?.name??'',imageUrl:p.imageUrl,link:p.kind==='STUDENT'})),potpisi=new Map(potRows.map(x=>[x.key,x.value]));
+ const osoba=(n:string):PotpisOsoba=>{const p=findPerson(n,ekipa);return {name:toScript(n,locale),imageUrl:p?.imageUrl??null,href:p?.link?`/${locale}/about#osoba-${p.id}`:null,known:!!p}};
  const mk=(id:string,show:{icon:string;imageUrl:string|null;slug:string;translations:{locale:string;title:string;description:string}[]},ep:typeof episodes[number]|undefined,startMinute:number):Row=>{
   const sh=localized(show.translations,locale),et=ep?localized(ep.translations,locale):undefined,at=ep?.slotMinute??startMinute;
-  const minute=`.${String(at).padStart(2,'0')}`,title=sh?.title??show.slug,host=ep?.host?toScript(ep.host,locale):'';
+  const minute=`.${String(at).padStart(2,'0')}`,title=sh?.title??show.slug,pot=parsePotpis(ep?potpisi.get(potpisKey(ep.showId,ep.airDate!)):null),hosts=splitNames(ep?.host??'').map(osoba);
   return {at,slotId:id,item:{id,minute,title,icon:show.icon,thumb:show.imageUrl,img:ep?.imageUrl??show.imageUrl,
    label:`${minute} · ${up(title)}`,epTitle:et?.title??title,text:(et?.description||sh?.description)??'',
-   meta:[ep?.episodeNo?`${t.epNo} ${ep.episodeNo}`:'',host?`${/ (i|и) /.test(host)?(locale==='sr-cyrl'?'Воде':'Vode'):t.host}: ${host}`:''].filter(Boolean).join(' · ')}};
+   epNo:ep?.episodeNo?`${t.epNo} ${ep.episodeNo}`:'',hosts,sounds:pot.sound.map(osoba),
+   hostLabel:hosts.length>1?(locale==='sr-cyrl'?'Воде':'Vode'):t.host,soundLabel:locale==='sr-cyrl'?'Звук':'Zvuk',quote:pot.quote?toScript(pot.quote,locale):''}};
  };
  const rows:Row[]=[...slots.map(sl=>({sl,ep:episodes.find(e=>e.showId===sl.showId)})).filter(x=>!x.ep?.skip).map(x=>mk(x.sl.id,x.sl.show,x.ep,x.sl.startMinute)),
   ...extraEps.flatMap(e=>{const sh=extraShows.find(x=>x.id===e.showId);return sh?[mk(e.id,sh,e,0)]:[]})].sort((a,b)=>a.at-b.at);
