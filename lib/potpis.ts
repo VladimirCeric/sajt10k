@@ -11,7 +11,12 @@ export const potpisKey=(showId:string,date:string)=>`${POTPIS}${showId}:${date}`
 export function parsePotpis(v?:string|null):Potpis{
  try{const x=JSON.parse(v||'{}');return {sound:Array.isArray(x.sound)?x.sound.filter((s:unknown):s is string=>typeof s==='string'):[],quote:typeof x.quote==='string'?x.quote:''}}catch{return {sound:[],quote:''}}}
 export const splitNames=(s:string)=>s.split(/ (?:i|и) |, /).map(x=>x.trim()).filter(Boolean);
-const norm=(s:string)=>stripMarkers(cyrToLat(s)).trim().toLowerCase();
+const norm=(s:string)=>stripMarkers(cyrToLat(s)).trim().toLowerCase().replace(/^dr\.?\s+/,''); // titula ne smeta poređenju
+/** U potpisu uz emisiju glavni urednik piše bez „dr“ (na „O nama“ titula ostaje). */
+export const potpisIme=(n:string)=>n.replace(/^(dr|др)\.?\s+(?=(Vladimir Cerić|Владимир Церић))/i,'');
+/** Ugrađene slike uredništva za potpis; na „O nama“ se ne vide. Slika otpremljena u adminu ima prednost. */
+const SLIKE:Record<string,string>={'vladimir cerić':'/ekipa/vladimir-ceric.jpg','sanela petković':'/ekipa/sanela-petkovic.jpg','stefan šućurović':'/ekipa/stefan-sucurovic.jpg'};
+export const slikaPotpisa=(n:string)=>SLIKE[norm(n)]??null;
 export const findPerson=(name:string,people:Osoba[])=>people.find(p=>norm(p.name)===norm(name));
 /** Samo za admin: „Ivan“ postaje „Ivan Bisić“ ako je u ekipi jedini Ivan. */
 export function fullName(name:string,people:Osoba[]){

@@ -33,7 +33,7 @@ async function nacrtajRacun(c:Ctx,r:Racun,pozadina:string){
  try{const s=await ucitaj(pozadina),k=Math.max(SI/s.width,VI/s.height),w=s.width*k,h=s.height*k;c.save();zaobljen(c,X,Y,SI,VI,22);c.clip();c.drawImage(s,X+(SI-w)/2,Y+(VI-h)/2,w,h);c.fillStyle='#0a0d1a99';c.fillRect(X,Y,SI,VI);c.restore()}catch{}
  const sve=r.naslov+r.razlog+r.redovi.flat().join('')+r.potpis,ruka=r.kazna.ime+r.kazna.iznos+(r.kazna.sitno??'')+r.ukupno.ime+r.ukupno.iznos;
  await Promise.all([font(`700 50px ${N}`,sve),font(`700 32px ${TEKST}`,sve),font(`500 32px ${TEKST}`,sve),font(`700 60px ${RUKA}`,ruka)]);
- c.font=`700 48px ${N}`;const W=780,l=54,nas=prelom(c,r.naslov,W-2*l-20),H=862-(nas.length>1?0:30)-(r.kazna.sitno?0:40);c.save();c.translate(540,Y+VI/2);c.rotate(-.021);c.translate(-W/2,-H/2);
+ c.font=`700 48px ${N}`;const W=780,l=54,nas=prelom(c,r.naslov,W-2*l-20),H=862+(r.redovi.length-4)*68-(nas.length>1?0:30)-(r.kazna.sitno?0:40);c.save();c.translate(540,Y+VI/2);c.rotate(-.021);c.translate(-W/2,-H/2);
  c.shadowColor='#0009';c.shadowBlur=60;c.shadowOffsetY=24;c.fillStyle='#fff8e6';zaobljen(c,0,0,W,H,18);c.fill();c.shadowColor='transparent';
  const pisi=(x:string,f:string,boja:string,px:number,py:number,por:CanvasTextAlign,max=W-2*l)=>{c.font=f;c.fillStyle=boja;c.textAlign=por;c.fillText(x,px,py,max)};
  let y=nas.length>1?88:112;for(const n of nas){pisi(n,`700 48px ${N}`,TAMNO,W/2,y,'center');y+=54}

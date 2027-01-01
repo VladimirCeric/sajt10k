@@ -6,9 +6,9 @@ import GameCard from '@/components/GameCard';
 import TajnaRec from '@/components/tajna-rec/TajnaRec';
 import Crtice from '@/components/Crtice';
 import {display,score} from '@/lib/tajna-rec/engine.mjs';
-import type {Crtica,CrticeUi,Primer} from '@/lib/crtice';
+import type {PaketCrtica,CrticeUi,Primer} from '@/lib/crtice';
 type Pogled='izbor'|'rec'|'crtice';
-export default function IgraIliCrtica({locale,ui,crtice,primer,crtez,pocetni='izbor'}:{pocetni?:Pogled;locale:string;ui:CrticeUi;crtice:Crtica[];primer:Primer;crtez:{src:string;autor:string}}){
+export default function IgraIliCrtica({locale,ui,paket,primer,crtez,pocetni='izbor'}:{pocetni?:Pogled;locale:string;ui:CrticeUi;paket:PaketCrtica;primer:Primer;crtez:{src:string;autor:string}}){
  const pismo=locale==='sr-cyrl'?'cyr':'lat',cyr=pismo==='cyr';
  const [pogled,setPogled]=useState<Pogled>(pocetni),[usko,setUsko]=useState(false);
  const birao=useRef(pocetni!=='izbor'),koren=useRef<HTMLDivElement>(null);
@@ -24,7 +24,7 @@ export default function IgraIliCrtica({locale,ui,crtice,primer,crtez,pocetni='iz
    headerExtra={<button type="button" className="cr-dugme cr-preko" onClick={()=>otvori('crtice')}>{ui.kaCrticama} →</button>}/></GameCard></div>
   <div className="cr-sloj cr-s-crtice" data-pogled="crtice" tabIndex={-1}><article className="s-game cr-kartica">
    <header className="cr-glava"><div><h3 className="sf-head">{ui.ime.toLocaleUpperCase('sr')} <em>{ui.ime2}</em></h3><p>{ui.novaCrtica}</p></div><button type="button" className="cr-dugme cr-preko" onClick={()=>otvori('rec')}>{ui.kaReci} →</button></header>
-   <Crtice crtice={crtice} ui={ui} aktivno={usko||pogled==='crtice'}/></article></div>
+   <Crtice paket={paket} locale={locale} ui={ui} aktivno={usko||pogled==='crtice'}/></article></div>
   <div className="cr-sloj cr-s-izbor" role="group" aria-label={ui.izbor}><div className="s-game cr-izbor">
    <button type="button" onClick={()=>otvori('rec')}><span className="sf-head cr-ime">{cyr?'ТАЈНА':'TAJNA'} <em>{cyr?'реч':'reč'}</em></span><span className="cr-sub">{ui.novaRec}</span><span className="cr-strela" aria-hidden="true">→</span>
     <span className="cr-umet cr-tabla" aria-hidden="true">{primer.pokusaji.map((w,i)=><span key={i} className="cr-red">{red(w)}</span>)}<span className="cr-red">{[0,1,2,3,4].map(i=><u key={i}>{primer.zapoceto[i]?display(primer.zapoceto[i],pismo):''}</u>)}</span></span></button>

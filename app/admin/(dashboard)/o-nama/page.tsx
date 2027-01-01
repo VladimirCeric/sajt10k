@@ -67,6 +67,7 @@ export default async function ONama({searchParams}:{searchParams:Promise<{edit?:
     <ScriptField noKeep name="shows" label="Emisije (npr. Tema nedelje, Niti)" defaultValue={tr?.shows} maxLength={200}/>
     <ScriptField name="bio" label="Kratak opis (dve-tri rečenice o sebi)" defaultValue={tr?.bio} rows={3} maxLength={700}/>
     <div className="inputrow" style={{gridTemplateColumns:'repeat(3,1fr)'}}><ImagePicker label="Fotografija (1:1, kvadrat)" ratio="1/1" current={p?.imageUrl}/></div></>}
+   {(kind==='CHIEF'||kind==='EDITOR')&&<div className="inputrow" style={{gridTemplateColumns:'repeat(3,1fr)'}}><ImagePicker label="Nova slika za potpis uz emisiju (bez izbora ostaje ugrađena; na „O nama“ se ne vidi)" ratio="1/1" current={p?.imageUrl}/></div>}
    {kind==='FORMER'&&<div className="inputrow" style={{gridTemplateColumns:'repeat(3,1fr)'}}>
     <div className="field"><label>Godina početka</label><input name="yearFrom" type="number" min={1990} max={2100} defaultValue={p?.yearFrom??''}/></div>
     <div className="field"><label>Godina završetka (prazno = i dalje)</label><input name="yearTo" type="number" min={1990} max={2100} defaultValue={p?.yearTo??''}/></div></div>}

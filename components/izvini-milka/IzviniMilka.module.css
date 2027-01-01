@@ -37,7 +37,7 @@
 .redovi li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px dashed #1b1a2640;font-size:15px}
 .redovi b{white-space:nowrap;font-family:Milka,'Inter Variable',sans-serif}
 .rukom{font:700 30px/1 'Milka rukom','Segoe Print','Bradley Hand',cursive;color:#1d3fbf;text-align:left;padding:0 2px}
-.rukom>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.rukom b{font:inherit;white-space:nowrap}
+.rukom>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.rukom b{font:inherit;white-space:nowrap;padding-right:.2em;margin-right:-.2em}
 .rukom .kazna{font-size:31px;color:#c3202f;animation:pisi .7s .5s steps(14) both}.rukom small{display:block;font-size:20px;line-height:1.1}
 .rukom svg{display:block;width:100%;height:16px;margin:5px 0 2px}
 .rukom path{fill:none;stroke:#1d3fbf;stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;animation:crta .35s 1.3s both}.rukom path+path{animation-delay:1.6s}

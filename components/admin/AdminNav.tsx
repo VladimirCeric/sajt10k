@@ -7,7 +7,7 @@ const SECTIONS:Array<{label:string;items:Array<[string,string]>}>=[
  {label:'Najave',items:[['/admin/najave','Najave'],['/admin/pregled','Pregled najava']]},
  {label:'Tekstovi',items:[['/admin/posts','Tekstovi']]},
  {label:'Podkast',items:[['/admin/podkast','Podkast']]},
- {label:'Podešavanja',items:[['/admin/settings','Opšte'],['/admin/o-nama','O nama'],['/admin/vreme','Vreme'],['/admin/igra-nedelje','Igra nedelje']]},
+ {label:'Podešavanja',items:[['/admin/settings','Opšte'],['/admin/o-nama','O nama'],['/admin/vreme','Vreme'],['/admin/igra-nedelje','Igra nedelje'],['/admin/crtice','Crtice']]},
 ];
 const hit=(path:string,href:string)=>path===href||path.startsWith(href+'/');
 export default function AdminNav({right}:{right?:React.ReactNode}){

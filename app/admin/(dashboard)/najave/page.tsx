@@ -3,7 +3,7 @@ import {TimeChange,SkipToggle,StatusSelect,DeleteButton} from '@/components/admi
 import ImagePicker from '@/components/admin/ImagePicker';
 import ScriptField from '@/components/admin/ScriptField';
 import PersonPick from '@/components/admin/PersonPick';
-import {parsePotpis,potpisKey,splitNames,fullName,QUOTE_MAX,OPIS_TRI_REDA,type Osoba} from '@/lib/potpis';
+import {parsePotpis,potpisIme,potpisKey,splitNames,fullName,QUOTE_MAX,OPIS_TRI_REDA,type Osoba} from '@/lib/potpis';
 import {stripMarkers} from '@/lib/translit';
 import {db} from '@/lib/db';
 import {belgradeParts,localDateOffset} from '@/lib/schedule';
@@ -41,7 +41,7 @@ export default async function Najave({searchParams}:{searchParams:Promise<{date?
  const lat=<T extends {locale:string}>(a:T[])=>a.find(x=>x.locale==='sr-latn')??a[0];
  // Ekipa sa „O nama“ za menije „Vodi“ i „Zvuk“; za dan bez najave predlaže se izbor iz prethodne najave iste emisije.
  const people=await db.person.findMany({where:{active:true,kind:{in:['STUDENT','EDITOR','CHIEF']}},include:{translations:true},orderBy:[{sortOrder:'asc'},{createdAt:'asc'}]});
- const ljudi=people.map(p=>({id:p.id,name:stripMarkers(lat(p.translations)?.name??''),role:stripMarkers(lat(p.translations)?.role??''),imageUrl:p.imageUrl,link:p.kind==='STUDENT'})).filter(p=>p.name);
+ const ljudi=people.map(p=>({id:p.id,name:potpisIme(stripMarkers(lat(p.translations)?.name??'')),role:stripMarkers(lat(p.translations)?.role??''),imageUrl:p.imageUrl,link:p.kind==='STUDENT'})).filter(p=>p.name);
  const ekipa:Osoba[]=ljudi;
  const grupe=(re:RegExp,label:string)=>[{label,names:ljudi.filter(p=>re.test(p.role)).map(p=>p.name)},{label:'Ostali iz ekipe',names:ljudi.filter(p=>!re.test(p.role)).map(p=>p.name)}];
  const prevEps=await db.episode.findMany({where:{showId:{in:rows.map(r=>r.showId)},airDate:{lt:date},host:{not:''}},orderBy:{airDate:'desc'},distinct:['showId'],select:{showId:true,airDate:true,host:true}});

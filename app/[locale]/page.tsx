@@ -1,5 +1,5 @@
 import IgraIliCrtica from '@/components/IgraIliCrtica';
-import {crticeZa,crticeUi,crtez,primerReci} from '@/lib/crtice';
+import {paketCrtica,crticeUi,crtez,primerReci} from '@/lib/crtice';
 import {dailyAnswer} from '@/lib/tajna-rec/engine.mjs';
 import tajnaRaspored from '@/public/tajna-rec/schedule.json';
 import {gameById} from '@/lib/games';
@@ -10,7 +10,7 @@ import Albukerki,{type AlbText} from '@/components/Albukerki';
 import {albUi} from '@/lib/albukerki-ui';
 import {parseBody,countWords,readTimeLabel,type BodyImage} from '@/lib/text-body';
 import {stripMarkers} from '@/lib/translit';
-import {findPerson,parsePotpis,potpisKey,splitNames,type Osoba,type PotpisOsoba} from '@/lib/potpis';
+import {findPerson,parsePotpis,potpisIme,potpisKey,slikaPotpisa,splitNames,type Osoba,type PotpisOsoba} from '@/lib/potpis';
 import ProgramTable from '@/components/ProgramTable';
 import GameCard from '@/components/GameCard';
 import TodayProgram,{type TodayItem} from '@/components/TodayProgram';
@@ -22,7 +22,7 @@ import {getUser} from '@/lib/auth';
 import {db} from '@/lib/db';import {localeOf,localized,ui} from '@/lib/i18n';import {belgradeParts,expandDay,localDateOffset} from '@/lib/schedule';
 import type {Metadata} from 'next';
 import PodelaDialog from '@/components/PodelaDialog';
-import {izasla,naslovCrtice} from '@/lib/crtice';
+import {izasla,naslovCrtice,procitajIzbor,IZBOR_KEY} from '@/lib/crtice';
 import {adresaSajta} from '@/lib/adresa';
 export const dynamic='force-dynamic';
 
@@ -36,7 +36,7 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
   if(p){const tr=localized(p.translations,locale),m=kartica(stripMarkers(tr?.title??p.slug),stripMarkers(tr?.lead??'')||albUi(locale).title,p.imageUrl?`/_next/image?url=${encodeURIComponent(p.imageUrl)}&w=1200&q=75`:slika('radio-10k'));
    if(p.imageUrl&&m.openGraph)m.openGraph.images=[{url:`${osnova}/_next/image?url=${encodeURIComponent(p.imageUrl)}&w=1200&q=75`}];return m}}
  const c=crticeUi(locale);
- if(izasla(crtica,danas))return kartica(naslovCrtice(crtica,locale),`${c.ime} ${c.ime2} · Radio 10k`,slika(`crtica-${crtica}`));
+ if(crtica&&izasla(crtica,danas,procitajIzbor((await db.setting.findUnique({where:{key:IZBOR_KEY}}))?.value)))return kartica(naslovCrtice(crtica,locale),`${c.ime} ${c.ime2} · Radio 10k`,slika(`crtica-${crtica}`));
  const g=gameById(igra);
  if(g||igra==='tajna-rec')return kartica(g?(cyr?g.name.cyr:g.name.lat):c.kaReci,cyr?'Играј док слушаш Радио 10k':'Igraj dok slušaš Radio 10k',slika(`igra-${g?g.id:'tajna-rec'}`));
  return kartica('Radio 10K | VIŠER',opis,slika('radio-10k'));
@@ -93,7 +93,7 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
  const [people,potRows]=await Promise.all([db.person.findMany({where:{active:true,kind:{in:['STUDENT','EDITOR','CHIEF']}},include:{translations:true}}),
   db.setting.findMany({where:{key:{in:episodes.map(e=>potpisKey(e.showId,e.airDate!))}}})]);
  const ekipa:Osoba[]=people.map(p=>({id:p.id,name:localized(p.translations,'sr-latn')?.name??'',imageUrl:p.imageUrl,link:p.kind==='STUDENT'})),potpisi=new Map(potRows.map(x=>[x.key,x.value]));
- const osoba=(n:string):PotpisOsoba=>{const p=findPerson(n,ekipa);return {name:toScript(n,locale),imageUrl:p?.imageUrl??null,href:p?.link?`/${locale}/about#osoba-${p.id}`:null,known:!!p}};
+ const osoba=(n:string):PotpisOsoba=>{const p=findPerson(n,ekipa),img=p?.imageUrl??slikaPotpisa(n);return {name:toScript(potpisIme(n),locale),imageUrl:img,href:p?.link?`/${locale}/about#osoba-${p.id}`:null,known:!!p||!!img}};
  const mk=(id:string,show:{icon:string;imageUrl:string|null;slug:string;translations:{locale:string;title:string;description:string}[]},ep:typeof episodes[number]|undefined,startMinute:number):Row=>{
   const sh=localized(show.translations,locale),et=ep?localized(ep.translations,locale):undefined,at=ep?.slotMinute??startMinute;
   const minute=`.${String(at).padStart(2,'0')}`,title=sh?.title??show.slug,pot=parsePotpis(ep?potpisi.get(potpisKey(ep.showId,ep.airDate!)):null),hosts=splitNames(ep?.host??'').map(osoba);
@@ -107,6 +107,7 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
  const items=rows.map(r=>r.item);
  const initial=Math.max(0,rows.findIndex(r=>r.slotId===(found>=0?slots[found].id:'')));
  const [y,m,d]=bp.date.split('-').map(Number),dateText=`${t.days[bp.day]}, ${d}. ${t.months[m-1]} ${y}.`;
+ const crtIzbor=procitajIzbor((await db.setting.findUnique({where:{key:IZBOR_KEY}}))?.value); // ručni izbor crtica iz admina
  const wk1=weeklyGame(bp.date),wk0=choice&&gameById(choice.game)?{game:choice.game,until:localDateOffset(localDateOffset(bp.date,-((bp.day+6)%7)),6)}:wk1,wk=wk0,cui=crticeUi(locale);
  return <>
   {pv&&<div role="status" style={{background:'#dc5cf7',color:'#120b1b',padding:'10px 16px',textAlign:'center',fontWeight:700}}>Pregled sajta za {dateText} · vide se i nacrti, ovo ne vide posetioci · <a href={`/admin/najave?date=${pv}`} style={{textDecoration:'underline'}}>nazad u administraciju</a> · <a href={`/${locale}`} style={{textDecoration:'underline'}}>izađi iz pregleda</a></div>}
@@ -121,7 +122,7 @@ export default async function Home({params,searchParams}:{params:Promise<{locale
   <section id="igre" aria-labelledby="igre-h" className="s-games">
   <h2 id="igre-h" className="sf-head">{t.games}</h2>
   <div className="s-games-grid">
-   <IgraIliCrtica locale={locale} ui={cui} crtice={crticeZa(bp.date,locale,crtica)} pocetni={izasla(crtica,bp.date)?'crtice':igra==='tajna-rec'?'rec':'izbor'} primer={primerReci(dailyAnswer(tajnaRaspored,bp.date))} crtez={crtez()}/>
+   <IgraIliCrtica locale={locale} ui={cui} paket={paketCrtica(bp.date,locale,crtIzbor,crtica,!pv)} pocetni={izasla(crtica,bp.date,crtIzbor)?'crtice':igra==='tajna-rec'?'rec':'izbor'} primer={primerReci(dailyAnswer(tajnaRaspored,bp.date))} crtez={crtez()}/>
    <GameCard sub={cui.novaIgra}>{(()=>{const G=(gameById(wk.game)??gameById(wk1.game))!.Component;return <G locale={locale} autoHelp={false}/>})()}</GameCard>
   </div>
  </section>

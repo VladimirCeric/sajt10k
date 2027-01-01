@@ -1,6 +1,7 @@
 // „Izvini, Milka!“ — 3D igra (three.js). Ovde je sve što se dešava u tabli; naslov, uputstvo, kartica sa rezultatom
 // i deljenje su u IzviniMilka.tsx. Tabla živi u svom „shadow“ delu strane, pa njen stil ne dodiruje sajt.
 // Svi tekstovi se pišu latinicom, ćirilica nastaje sama.
+import {CILJ,KM,TEME,brzina,kasni,modeli,pumpa,te,tura,usput} from './predeli';
 const AZB='abvgdđežzijklmnoprstćufhcčš',CIR='абвгдђежзијклмнопрстћуфхцчш',DVA={lj:'љ',nj:'њ','dž':'џ'};
 export const uCirilicu=s=>String(s).split(/(10k|Wi-Fi|WC)/).map((p,i)=>i%2?p:p.replace(/lj|nj|dž|[a-zčćžšđ]/gi,m=>{const l=m.toLowerCase(),r=DVA[l]||CIR[AZB.indexOf(l)]||m;return m[0]===l[0]?r:r.toUpperCase()})).join('');
 const LAT={љ:'lj',њ:'nj',џ:'dž'};
@@ -38,6 +39,7 @@ button:focus-visible{outline:3px solid var(--zuta);outline-offset:3px}
 #nav{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#0d7a3f;border-radius:16px;padding:10px 18px 10px 14px;width:440px;min-height:74px;white-space:pre-line;font:700 21px/1.25 Milka,sans-serif;pointer-events:none;max-width:calc(100% - 20px);box-shadow:0 4px 0 #085229}
 #nav svg{flex:none;width:44px;height:44px}#nav.dalj{font-size:30px}
 #natpis{position:absolute;left:50%;top:21%;transform:translateX(-50%);width:92%;text-align:center;font:800 clamp(26px,5.4cqw,52px)/1.08 Milka,sans-serif;text-shadow:0 4px 0 #0b0d19b0;pointer-events:none;opacity:0;transition:opacity .25s;text-wrap:balance}
+#natpis>div{padding:0 8px 10px;transform:translateZ(0);will-change:transform}
 #natpis.nisko{top:66%}
 #natpis small{display:block;font:700 clamp(15px,2.2cqw,20px)/1.35 'Inter Variable',Inter,sans-serif;text-shadow:0 2px 6px #0b0d19}
 .obl{position:absolute;left:0;top:0;max-width:min(270px,62cqw);width:max-content;background:#fff;color:#15172a;font:700 18px/1.28 Milka,sans-serif;padding:11px 17px;border-radius:18px;pointer-events:none;opacity:0;transition:opacity .15s}
@@ -127,8 +129,23 @@ jedna:['Ostala samo jedna. Zvaću je Nada.'],
 nlo:['Ništa ne vidim.','Zeleni? Vrati kravu.'],
 bara:['A taman je bio opran.','Neki idu pa se mažu blatom!'],
 krajL:['Kum mi neće verovati.','Trošim naftu da vozim vazduh.'],
-sneg:['Klimatske promene. Sneg u julu.']};
-const TABLE=['NE VOZI PO KUKURUZU!','NIŠ u suprotnom pravcu','NOVI SAD u suprotnom pravcu','ALBUKERKI 100 km','BEOGRAD u suprotnom pravcu','ASFALT 2037.','SLUŠAJ Radio 10k','BENZINSKA PUMPA 10 km','ASFALT 2047.','VETERINAR 10 km','ASFALT 2057.','SIGNAL IMA SAMO NA BALI'];
+sneg:['Klimatske promene. Sneg u julu.','Ko je ostavio otvoren zamrzivač?'],
+magla:['Ništa se ne vidi. Trubi, pa ko se skloni!','Magla. Vozim po sećanju.'],
+dzungla:['Ovo sigurno nije put za Zemun.','Navigacija kaže: prečica.'],
+mesec:['Mali korak za traktor…','Ovde bar nema kukuruza.'],
+dine:['Ko je prosuo ovoliki pesak?','A more nigde.'],
+poplava:['Kum je tražio kišu. Eto mu je.','Traktor ima sve osim jedara.'],
+puno:['Lubenice! Pun put lubenica!','Umro sam i otišao na pijacu.'],
+albukerki:['Albukerki! Pa kako smo…?','Ovde je trebalo levo.'],
+stigao:['Stigli smo! A pijaca je bila u Somboru.'],
+majmun:['Lopov! Vrati lubenicu!','Ej, to nije banana!'],
+kora:['Ko baca kore po putu?!','Klizi, klizi, klizi!'],
+voda:['Ovo je bila njiva.','Jel’ ovo put ili reka?'],
+kamila:['Pardon, kamilo!','Dve grbe, nijedan žmigavac!'],
+raketa:['Hjustone, izvini!','Poletanje pre vremena.'],
+snesko:['Izvini, Sneško!','Bio je hladan prema meni.'],
+kotrljan:['Ovo sam video u nekom vesternu.','Kotrlja se, a ja stojim?']};
+const TABLE=['NE VOZI PO KUKURUZU!','NIŠ u suprotnom pravcu','NOVI SAD u suprotnom pravcu','BEOGRAD u suprotnom pravcu','ASFALT 2037.','SLUŠAJ Radio 10k','BENZINSKA PUMPA 10 km','ASFALT 2047.','VETERINAR 10 km','ASFALT 2057.','SIGNAL IMA SAMO NA BALI'];
 
 /* ───────── Zvuk (sve se svira iz koda) ───────── */
 let ac,gm,mot,motG;
@@ -219,6 +236,7 @@ const G={
  bos:J([P(sph(.42,1),pruge,[0,.34,0]),P(kon(.3,.5,4),'#4c9a3a',[.4,.15,.2],[.6,0,-1]),P(kon(.3,.5,4),'#3f8a30',[-.4,.15,-.2],[-.6,0,1]),P(kon(.25,.5,4),'#5cb045',[0,.15,-.5],[-1,0,0])]),
  jel:J([P(cyl(.08,.1,.4,5),'#6e4a2c',[0,.2,0]),P(kon(.6,1.1,6),'#2f7350',[0,.85,0]),P(kon(.45,.9,6),'#f4faff',[0,1.5,0])]),
 };
+Object.assign(G,modeli({P,J,box,cyl,sph,kon,krug,oko,THREE}));
 /* traktor */
 const tr=new THREE.Group(),telo=new THREE.Group(),vozac=new THREE.Group(),sesir=new THREE.Mesh(J([P(cyl(.62,.62,.07,12),'#f3cf6b',[0,0,0]),P(cyl(.27,.37,.36,10),'#f3cf6b',[0,.2,0]),P(cyl(.385,.385,.1,10),'#e8293b',[0,.08,0])]),M);
 const mesh=(g,m=M)=>{const o=new THREE.Mesh(g,m);o.castShadow=true;return o};
@@ -247,9 +265,11 @@ const kokM=[[-1.3,1.95,1.5],[1.3,1.95,1.5],[-1.12,2.28,.6,1],[1.12,2.28,.6,1],[0
 
 /* tlo */
 const traka=(x0,x1,tex,L)=>{const N=130,g=new THREE.PlaneGeometry(x1-x0,250,1,N);g.rotateX(-H);g.translate((x0+x1)/2,0,-105);if(tex){tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,250/L)}const m=new THREE.Mesh(g,savij(new THREE.MeshLambertMaterial({map:tex||null})));m.receiveShadow=true;m.frustumCulled=false;m.userData.L=L;sc.add(m);return m};
-const put=traka(-5.4,5.4,tekst(512,512,(x,w,h)=>{x.fillStyle='#e9dfd0';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle=iz(['#d8cbb6','#f7efe2','#cfc0a8']);x.fillRect(R(w),R(h),R(3,16),R(2,8))}
+const putT=gol=>tekst(512,512,(x,w,h)=>{x.fillStyle='#e9dfd0';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){x.fillStyle=iz(['#d8cbb6','#f7efe2','#cfc0a8']);x.fillRect(R(w),R(h),R(3,16),R(2,8))}
  for(const c of[.36,.64]){x.fillStyle='#a8957a';x.fillRect(w*c-26,0,52,h);x.fillStyle='#8f7c62';for(let i=0;i<16;i++)x.fillRect(w*c-22,i*32,44,14)}
- x.fillStyle='#9fbf6a';for(let i=0;i<70;i++){x.beginPath();x.ellipse(w/2+R(-24,24),R(h),R(4,12),R(6,16),0,0,7);x.fill()}for(let i=0;i<90;i++){x.beginPath();x.ellipse(i%2?R(18):w-R(18),R(h),R(8,18),R(8,20),0,0,7);x.fill()}}),12);
+ if(gol)return;
+ x.fillStyle='#9fbf6a';for(let i=0;i<70;i++){x.beginPath();x.ellipse(w/2+R(-24,24),R(h),R(4,12),R(6,16),0,0,7);x.fill()}for(let i=0;i<90;i++){x.beginPath();x.ellipse(i%2?R(18):w-R(18),R(h),R(8,18),R(8,20),0,0,7);x.fill()}});
+const put=traka(-5.4,5.4,putT(0),12),putSa=put.material.map,putBez=putT(1);putBez.wrapS=putBez.wrapT=THREE.RepeatWrapping;putBez.repeat.copy(putSa.repeat);
 const brazde=()=>tekst(512,256,(x,w,h)=>{for(let i=0;i<9;i++){const a=i*w/9;x.fillStyle='#f4ead9';x.fillRect(a,0,w/18,h);x.fillStyle='#b9a78c';x.fillRect(a+w/18,0,w/18,h)}for(let i=0;i<300;i++){x.fillStyle=iz(['#ffffff55','#6b563a33']);x.fillRect(R(w),R(h),R(4,14),R(3,8))}});
 const njL=traka(-18.5,-5.4,brazde(),10),njD=traka(5.4,18.5,brazde(),10);
 const tr1=()=>tekst(256,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#d9d9d9';x.fillRect(0,0,w,h/2)});
@@ -259,48 +279,45 @@ const trL=traka(-260,-18.5,tr1(),26),trD=traka(18.5,260,tr1(),26);
 const neb=new THREE.Mesh(new THREE.SphereGeometry(480,16,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new THREE.Color()},b:{value:new THREE.Color()}},vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 a,b;varying float h;void main(){gl_FragColor=vec4(mix(b,a,smoothstep(-.02,.38,h)),1.);\n#include <colorspace_fragment>\n}'}));neb.renderOrder=-9;sc.add(neb);
 const lice=noc=>tekst(256,256,(x)=>{x.fillStyle=noc?'#f6f0d0':'#ffdf4d';if(!noc)for(let i=0;i<12;i++){x.save();x.translate(128,128);x.rotate(i*Math.PI/6);x.beginPath();x.moveTo(-15,-88);x.lineTo(0,-124);x.lineTo(15,-88);x.fill();x.restore()}x.beginPath();x.arc(128,128,84,0,7);x.fill();
  x.strokeStyle='#2a2030';x.lineWidth=7;x.lineCap='round';if(noc){x.beginPath();x.arc(98,118,14,.3,2.84);x.stroke();x.beginPath();x.arc(158,118,14,.3,2.84);x.stroke();x.beginPath();x.arc(128,160,11,0,7);x.stroke()}else{x.fillStyle='#1b1626';x.fillRect(58,96,140,10);x.beginPath();x.roundRect(66,98,56,36,[4,4,18,18]);x.roundRect(134,98,56,36,[4,4,18,18]);x.fill();x.fillStyle='#ffffff88';x.fillRect(74,104,14,8);x.fillRect(142,104,14,8);x.beginPath();x.arc(128,142,34,.35,2.8);x.stroke()}});
-const licD=lice(0),licN=lice(1),sunce=new THREE.Mesh(new THREE.PlaneGeometry(58,58),new THREE.MeshBasicMaterial({map:licD,transparent:true,fog:false,depthWrite:false}));sunce.renderOrder=-8;sunce.position.set(-70,92,-330);sc.add(sunce);
+const licD=lice(0),licN=lice(1),licZ=tekst(256,256,x=>{x.fillStyle='#3f9be0';x.beginPath();x.arc(128,128,84,0,7);x.fill();x.save();x.clip();x.fillStyle='#5cb85a';for(const[a,b,c,d]of[[90,80,44,30],[104,128,26,40],[170,110,34,46],[160,182,40,18],[60,160,18,26]]){x.beginPath();x.ellipse(a,b,c,d,.4,0,7);x.fill()}x.fillStyle='#ffffffb0';x.fillRect(40,60,90,9);x.fillRect(120,148,100,10);x.restore();x.fillStyle='#1b1626';x.fillRect(58,100,140,9);x.beginPath();x.roundRect(66,102,56,34,[4,4,18,18]);x.roundRect(134,102,56,34,[4,4,18,18]);x.fill();x.strokeStyle='#1b1626';x.lineWidth=7;x.lineCap='round';x.beginPath();x.arc(128,142,32,.35,2.8);x.stroke()}),sunce=new THREE.Mesh(new THREE.PlaneGeometry(58,58),new THREE.MeshBasicMaterial({map:licD,transparent:true,fog:false,depthWrite:false}));sunce.renderOrder=-8;sunce.position.set(-70,92,-330);sc.add(sunce);
 const zvez=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:260},()=>{const a=R(-1.3,1.3),e=R(.12,1);return[Math.sin(a)*400*Math.cos(e),Math.sin(e)*400,-Math.cos(a)*400*Math.cos(e)]}).flat(),3)),new THREE.PointsMaterial({color:0xffffff,size:2.4,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));zvez.renderOrder=-7;sc.add(zvez);
 const brdaM=new THREE.MeshBasicMaterial({color:0x88aabb,fog:false}),brda=new THREE.Mesh(J(Array.from({length:26},(_,i)=>P(kon(R(26,46),R(34,72),5),'#fff',[-330+i*27,-14,R(-20,20)],[0,R(3),0]))),brdaM);brda.position.z=-290;brda.renderOrder=-6;sc.add(brda);
 const oblaci=Array.from({length:7},(_,i)=>{const m=new THREE.Mesh(i%3==1?G.ovca:G.oblak,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}));m.position.set(R(-150,150),R(52,92),R(-250,-190));m.scale.setScalar(R(2.4,4.2));m.userData.v=R(1.5,4);sc.add(m);return m});
+const baloni=Array.from({length:7},(_,i)=>{const m=new THREE.Mesh(G.balon,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,fog:false}));m.position.set(-95+i*31+R(-8,8),R(22,52),R(-210,-130));m.scale.setScalar(R(1.3,2.3));m.userData.f=R(6);m.userData.y=m.position.y;m.visible=false;sc.add(m);return m});
 const prase=new THREE.Mesh(G.prase,Mravno);prase.visible=false;prase.scale.setScalar(2);sc.add(prase);
 const nlo=new THREE.Group(),zrak=new THREE.Mesh(new THREE.ConeGeometry(3.4,13,14,1,true),new THREE.MeshBasicMaterial({color:0x9dffcf,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false,fog:false})),otmica=new THREE.Mesh(G.krava,Mravno);zrak.position.y=-6.6;nlo.add(new THREE.Mesh(G.nlo,Mravno),zrak,otmica);nlo.visible=false;sc.add(nlo);
 
 /* usevi: prsten instanci, svaka stabljika može da se pokosi */
 const RED=[];for(let i=0;i<8;i++)RED.push(-6.5-i*1.5,6.5+i*1.5);
-const KOR=2.2,NK=72,USEV=['kuk','sun','bos','jel'],us={},stab=new Array(NK*RED.length);
-for(const u of USEV){const m=new THREE.InstancedMesh(G[u],M,NK*RED.length);m.frustumCulled=false;m.count=NK*RED.length;us[u]=m;sc.add(m)}
+const BOJA_USEVA={jel:['#fff','#2f7350'],pal:['#2f9a48','#237a3a','#ff5a7a'],kam:['#9a9db0','#6f7286'],trs:['#c9a24e','#e6bd7a'],trk:['#6f9a4a','#7a4a28','#9fc4e0'],kak:['#3f9a55','#48a860','#ff7aa6']};
+const KOR=2.2,NK=72,USEV=['kuk','sun','bos','jel','pal','kam','trs','trk','kak'],us={},koliko={},stab=new Array(NK*RED.length);
+for(const u of USEV){const m=new THREE.InstancedMesh(G[u],M,NK*RED.length);m.frustumCulled=false;m.count=NK*RED.length;m.visible=false;koliko[u]=0;us[u]=m;sc.add(m)}
 for(const u of USEV)us[u].instanceMatrix.array.fill(0);
 const nula=new THREE.Matrix4().makeScale(0,0,0),_p=new V3(),_s=new V3();
-const posadi=(k,r,u)=>{const i=((k%NK)+NK)%NK*RED.length+r,s=stab[i];if(s&&s.u!==u){us[s.u].setMatrixAt(i,nula);us[s.u].instanceMatrix.needsUpdate=true}
+const posadi=(k,r,u)=>{const i=((k%NK)+NK)%NK*RED.length+r,s=stab[i];if(s?.u!==u){koliko[u]++;us[u].visible=true;if(s)us[s.u].visible=--koliko[s.u]>0}if(s&&s.u!==u){us[s.u].setMatrixAt(i,nula);us[s.u].instanceMatrix.needsUpdate=true}
  const o=stab[i]={u,k,x:RED[r]+R(-.3,.3),dz:R(-.5,.5),s:R(.82,1.18),ry:u=='sun'?R(-.4,.4):R(6),cut:uPij(k*KOR)?2:0};stavi(i,o)};
 const stavi=(i,o)=>{_m.compose(_p.set(o.x,0,-o.k*KOR+o.dz),_q.setFromEuler(_e.set(0,o.ry,0)),_s.set(o.s,o.cut?.1:o.s,o.s));us[o.u].setMatrixAt(i,o.cut==2?nula:_m);us[o.u].instanceMatrix.needsUpdate=true};
 let kGl=0;
 
 /* čestice */
 const NC=420,ces=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),savij(new THREE.MeshLambertMaterial({flatShading:true})),NC),cs=[];ces.frustumCulled=false;for(let i=0;i<NC;i++){ces.setMatrixAt(i,nula);ces.setColorAt(i,_c.set('#fff'));cs.push({z:0})}sc.add(ces);let ci=0;
-const prsni=(n,b,x,y,z,o={})=>{for(let i=0;i<n;i++){const c=cs[ci],s=o.s||.22;Object.assign(c,{t:0,T:o.T||R(.6,1.2),x:x+(o.u?0:R(-.5,.5)),y:y+(o.u?0:R(-.3,.3)),z:z+(o.u?0:R(-.5,.5)),vx:R(-1,1)*(o.v||6),vy:R(.4,1)*(o.vy??8),vz:R(-1,1)*(o.v||6)+(o.vz||0),g:o.g??18,s:s*R(.6,1.4),r:R(6),dim:o.dim});ces.setColorAt(ci,_c.set(iz(b)));ci=(ci+1)%NC}ces.instanceColor.needsUpdate=true};
+const prsni=(n,b,x,y,z,o={})=>{for(let i=0;i<n;i++){const c=cs[ci],s=o.s||.22;Object.assign(c,{t:0,T:o.T||R(.6,1.2),x:x+(o.u?0:R(-.5,.5)),y:y+(o.u?0:R(-.3,.3)),z:z+(o.u?0:R(-.5,.5)),vx:R(-1,1)*(o.v||6)+(o.vx||0),vy:R(.4,1)*(o.vy??8),vz:R(-1,1)*(o.v||6)+(o.vz||0),g:o.g??18,s:s*R(.6,1.4),r:R(6),dim:o.dim});ces.setColorAt(ci,_c.set(iz(b)));ci=(ci+1)%NC}ces.instanceColor.needsUpdate=true};
 
-/* ───────── Teme ───────── */
-const TEME=[
- {n:'Kukuruzište',u:'kuk',a:'#2f9fe8',b:'#cdeefb',put:'#c79a63',nj:'#8a6a3c',tr:'#86b84a',brd:'#7fb0c4',sun:'#fff2d0',si:2.3,hi:1.7},
- {n:'Suncokreti',u:'sun',a:'#3a8fe0',b:'#ffe9ad',put:'#d3a05a',nj:'#93703a',tr:'#b8b84a',brd:'#b7b48e',sun:'#ffdf9a',si:2.6,hi:1.6},
- {n:'Lubenište',u:'bos',a:'#6a3f9e',b:'#ff9d6b',put:'#b87a5a',nj:'#6f4a3c',tr:'#8a8a45',brd:'#9a5a7c',sun:'#ffb27a',si:2.2,hi:1.35},
- {n:'Noćna smena',u:'kuk',a:'#070a22',b:'#2b3a78',put:'#7d7694',nj:'#4a4668',tr:'#3f5a6a',brd:'#1a2350',sun:'#9db4ff',si:.9,hi:1.0,noc:1},
- {n:'Sneg u julu',u:'jel',a:'#7fb6e0',b:'#eef6fc',put:'#dcd3cc',nj:'#e6edf5',tr:'#f3f8fd',brd:'#b9d0e2',sun:'#ffffff',si:2,hi:1.8,sneg:1}];
-const boje=['a','b','put','nj','tr','brd','sun'],tek={si:2.3,hi:1.7,noc:0};boje.forEach(k=>tek[k]=new THREE.Color(TEME[0][k]));
-const tema=t=>{const c=TEME[(S.niv-1)%TEME.length];boje.forEach(k=>tek[k].lerp(_c.set(c[k]),t));tek.si=lerp(tek.si,c.si,t);tek.hi=lerp(tek.hi,c.hi,t);tek.noc=lerp(tek.noc,c.noc||0,t);
- neb.material.uniforms.a.value.copy(tek.a);neb.material.uniforms.b.value.copy(tek.b);sc.fog.color.copy(tek.b);put.material.color.copy(tek.put);njL.material.color.copy(tek.nj);njD.material.color.copy(tek.nj);trL.material.color.copy(tek.tr);trD.material.color.copy(tek.tr);brdaM.color.copy(tek.brd);sun.color.copy(tek.sun);sun.intensity=tek.si;hemi.intensity=tek.hi;far.intensity=tek.noc*90;zvez.material.opacity=tek.noc;sunce.material.map=tek.noc>.5?licN:licD;nlo.visible=tek.noc>.6;oblaci.forEach(o=>o.visible=tek.noc<.5)};
+/* ───────── Teme ───────── (spisak predela i težina su u predeli.js) */
+const boje=['a','b','put','nj','tr','brd','sun'],tek={si:2.3,hi:1.7,noc:0,zv:0,m0:60,m1:185};boje.forEach(k=>tek[k]=new THREE.Color(TEME[0][k]));
+const tema=t=>{const c=te(S.niv),rast=S.rast>0;boje.forEach(k=>tek[k].lerp(_c.set(c[k]),t));tek.si=lerp(tek.si,c.si,t);tek.hi=lerp(tek.hi,c.hi,t);tek.noc=lerp(tek.noc,c.noc||0,t);tek.zv=lerp(tek.zv,c.zv||0,t);{const[a,b]=rast?[70,190]:c.magla||[60,185],q=rast||t==1?Math.max(t,.12):t;tek.m0=lerp(tek.m0,a,q);tek.m1=lerp(tek.m1,b,q);sc.fog.near=tek.m0;sc.fog.far=tek.m1}
+ neb.material.uniforms.a.value.copy(tek.a);neb.material.uniforms.b.value.copy(tek.b);sc.fog.color.copy(tek.b);put.material.color.copy(tek.put);put.material.map=c.gol?putBez:putSa;njL.material.color.copy(tek.nj);njD.material.color.copy(tek.nj);trL.material.color.copy(tek.tr);trD.material.color.copy(tek.tr);brdaM.color.copy(tek.brd);sun.color.copy(tek.sun);sun.intensity=tek.si;hemi.intensity=tek.hi;far.intensity=tek.noc*90;zvez.material.opacity=tek.zv;sunce.material.map=c.zemlja?licZ:tek.noc>.5?licN:licD;sunce.visible=!c.kisa&&!c.zlo;nlo.visible=tek.noc>.6||!!c.zemlja;oblaci.forEach(o=>o.visible=tek.zv<.5&&!c.baloni);baloni.forEach(o=>o.visible=!!c.baloni)};
 
 /* ───────── Stanje ───────── */
 let O=[],S;const DUZ=850;
-const novo=()=>({mod:'demo',dist:0,x:0,vx:0,y:0,vy:0,v:8,pts:0,lub:10,kok:0,gor:100,niv:1,turbo:0,radio:0,neran:0,sir:0,tres:0,kriv:0,krivC:0,brdo:-.0012,brdoC:-.0012,krD:60,sled:55,ajv:9,ukr:20,pij:DUZ,tab:70,st:{krava:0,wc:0,klas:0,baba:0,let:0,prod:0},px:0,rad:0,poljeT:0,koc:0,t:0,cilj:0,malo:0,nada:0,prase:14});
+const novo=()=>({mod:'demo',dist:0,x:0,vx:0,y:0,vy:0,v:8,pts:0,lub:10,kok:0,gor:100,niv:1,turbo:0,radio:0,neran:0,sir:0,tres:0,kriv:0,krivC:0,brdo:-.0012,brdoC:-.0012,krD:60,sled:55,ajv:9,ukr:20,pij:DUZ,tab:70,st:{krava:0,wc:0,klas:0,baba:0,let:0,prod:0},px:0,rad:0,poljeT:0,koc:0,t:0,cilj:0,malo:0,nada:0,prase:14,rast:0,kliz:0,vet:0,vetT:4,stigao:0,tabN:0});
 S=novo();
-const dodaj=(t,x,d,o={})=>{const m=o.m||mesh(G[t]);m.position.set(x,0,-(d-S.dist));m.scale.setScalar(o.s||1);m.rotation.y=o.ry||0;sc.add(m);const e={t,x,d,m,y:0,f:R(6),...o};O.push(e);return e};
+const dodaj=(t,x,d,o={})=>{const m=o.m||mesh(G[te(1+Math.floor(Math.max(0,d)/DUZ)).zam?.[t]||t]);m.position.set(x,0,-(d-S.dist));m.scale.setScalar(o.s||1);m.rotation.y=o.ry||0;sc.add(m);const e={t,x,d,m,y:0,f:R(6),...o};O.push(e);return e};
 const makni=e=>{sc.remove(e.m);e.m.traverse(q=>{if(q.userData.sv){q.material.map.dispose();q.material.dispose();q.geometry.dispose()}});e.mrt=1};
 const ploca=(s,w,h,boja,ink,px=512)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),savij(new THREE.MeshLambertMaterial({map:tekst(px,px*h/w|0,(x,a,b)=>{x.fillStyle=boja;x.fillRect(0,0,a,b);x.strokeStyle=ink;x.lineWidth=10;x.strokeRect(10,10,a-20,b-20);upisi(x,s,a,b,ink,b*.6|0)})})));m.userData.sv=1;return m};
-const znak=(d)=>{const g=new THREE.Group(),l=Math.random()<.5?-1:1,p=ploca(iz(TABLE),4.6,2.3,iz(['#fff3d6','#ffd23f','#f7f7f7']),'#1b1a26');p.position.set(0,3.9,.1);g.add(p,mesh(J([P(box(.16,3.4,.16),'#6e4524',[-1.6,1.7,0]),P(box(.16,3.4,.16),'#6e4524',[1.6,1.7,0]),P(box(4.7,2.4,.08),'#6e4524',[0,3.9,0])])));dodaj('znak',l*8.2,d,{m:g,ry:-l*.12,ukras:1,rt:.08})};
-const pijaca=d=>{const g=new THREE.Group(),p=ploca('PIJACA',12.6,2.3,'#e8293b','#ffffff',1024);p.position.set(0,10.6,.2);g.add(p,mesh(J([P(box(.4,11.8,.4),'#fff',[-6.3,5.9,0]),P(box(.4,11.8,.4),'#fff',[6.3,5.9,0]),P(box(12.8,2.5,.1),'#8f1822',[0,10.6,0])])));dodaj('pijaca',0,d,{m:g,ukras:1});
+const doCilja=()=>Math.max(0,Math.ceil((CILJ*(S.stigao+1)*DUZ-S.dist)/(CILJ*DUZ)*KM/50)*50);
+const znak=(d)=>{const g=new THREE.Group(),l=Math.random()<.5?-1:1,p=ploca(S.mod=='igra'&&S.tabN++%2==0?(S.stigao&&R()<.5?'ALBUKERKI u suprotnom pravcu':`ALBUKERKI ${fmt(doCilja())} km`):iz(TABLE),4.6,2.3,iz(['#fff3d6','#ffd23f','#f7f7f7']),'#1b1a26');p.position.set(0,3.9,.1);g.add(p,mesh(J([P(box(.16,3.4,.16),'#6e4524',[-1.6,1.7,0]),P(box(.16,3.4,.16),'#6e4524',[1.6,1.7,0]),P(box(4.7,2.4,.08),'#6e4524',[0,3.9,0])])));dodaj('znak',l*8.2,d,{m:g,ry:-l*.12,ukras:1,rt:.08})};
+const pijaca=d=>{const g=new THREE.Group(),p=ploca(S.niv%CILJ==0?'ALBUKERKI':'PIJACA',12.6,2.3,'#e8293b','#ffffff',1024);p.position.set(0,10.6,.2);g.add(p,mesh(J([P(box(.4,11.8,.4),'#fff',[-6.3,5.9,0]),P(box(.4,11.8,.4),'#fff',[6.3,5.9,0]),P(box(12.8,2.5,.1),'#8f1822',[0,10.6,0])])));dodaj('pijaca',0,d,{m:g,ukras:1});
  const k=new THREE.Group(),t=ploca('OTKUP LUBENICA',5.6,1.2,'#ffd23f','#1b1a26');t.position.set(-1.35,4.75,0);t.rotation.y=-H;k.add(t,mesh(G.otkup));dodaj('otkup',8.2,d-2,{m:k,ukras:1});
  for(const[l,q]of[[-1,1],[-1,8],[-1,15],[1,7],[1,14]]){dodaj('tezga',l*8.6,d+q,{ukras:1,ry:-l*.7});if(q%2)dodaj(iz(['baba','cika']),l*6.4,d+q+3,{ukras:1,ry:-l*.5,igra:1})}
  dodaj('baba',10.6,d-2.6,{ukras:1,ry:-H,igra:1})};
@@ -310,25 +327,31 @@ const pijStop=dt=>{const z=S.pz;z.t+=dt;S.vx=-S.x*2.5;S.x=lerp(S.x,0,1-Math.exp(
  if(z.f==0){const o=S.pij-S.dist;S.v=Math.max(1.4,z.v0*Math.sqrt(kl(o/z.r0,0,1)));if(o<.12){S.v=0;z.f=1;z.t=-.45;natpis('Pijaca!',S.lub?'':'Prodato 0 lubenica',9e3)}return}
  S.v=0;
  if(z.f==1){if(z.t>Math.min(.17,1.6/(z.n+S.lub))&&S.lub>0){z.t=0;S.lub--;const i=z.n++,m=mesh(G.lub),c=100*(1+S.kok);sc.add(m);lete.push({m,t:0,u:1,x:S.px,x1:7.75+(i/5|0)%2*.95,y1:1.12+(i/10|0)%3*.85,z1:-.2+i%5*1.12});z.z+=c;S.pts+=c;S.st.prod++;zv.ton(620+i*45,0,.09,'triangle',.22);natpis('Pijaca!',`${mn(z.n,'Prodata','Prodate','Prodato')} ${z.n} ${mn(z.n,'lubenica','lubenice','lubenica')}, +${fmt(z.z)}`,9e3)}
-  else if(z.t>1.3){zv.kasa();S.pz=null;S.niv++;S.pij+=DUZ;S.pijP=0;S.pr150=0;S.gor=Math.min(100,S.gor+35);$('natpis').classList.remove('nisko');natpis(TEME[(S.niv-1)%5].n,'Nivo '+S.niv,2200);nav('Prikolica je prazna.\nPokupite lubenice s puta.',6);kasnije(()=>{if(S.mod=='igra')reci('o1',S.niv%5==4?'nlo':S.niv%5==0?'sneg':'start')},2300)}}};
+  else if(z.t>1.3&&S.niv==CILJ*(S.stigao+1)){/* Albukerki: cilj vožnje, i u svakom sledećem krugu */S.stigao++;if(!proba)mem.set('-dolasci',(+mem.get('-dolasci')||0)+1);z.t=-3.6;S.pts+=100000;zv.kasa();kasnije(()=>zv.kasa(),450);kasnije(()=>zv.truba(),900);natpis('Albukerki!','Stigao si! Bonus +'+fmt(100000),9e3);nav(S.stigao>1?'Opet ste u Albukerkiju.\nOpet je trebalo levo.':'Stigli ste u Albukerki.\nTrebalo je da skrenete levo.',6);for(let i=0;i<4;i++)kasnije(()=>prsni(60,['#ff4d5e','#ffd23f','#3fb8c9','#e879c9','#fff'],S.x+R(-5,5),9,-6,{v:9,vy:7,g:7,T:2.6,s:.26}),i*600);reci('o1','stigao',null,4)}
+  else if(z.t>1.3){zv.kasa();S.pz=null;S.niv++;S.pij+=DUZ;S.pijP=0;S.pr150=0;S.vet=0;S.vetT=5;S.gor=Math.min(100,S.gor+pumpa(S.niv));$('natpis').classList.remove('nisko');natpis(te(S.niv).n,(S.niv-1)%CILJ==0?(S.stigao+1)+'. krug, još brže':'Nivo '+S.niv,2200);nav('Prikolica je prazna.\nPokupite lubenice s puta.',6);kasnije(()=>{if(S.mod=='igra')reci('o1',te(S.niv).rec||'start')},2300)}}};
 const TR=[-3.3,0,3.3];
-const obrazac=d=>{const n=S.niv,t=[...TR].sort(()=>R()-.5);let k=R();if(k>=.52&&k<.64&&d<S.pij+22&&S.pij-d<75)k=.45;
- const prep=x=>{const q=R();if(q<.42)return dodaj('krava',x,d+R(-2,2),{vx:R()<.3?iz([-1.6,1.6]):0,ry:R(-1,1)});if(q<.7)return dodaj('bala',x,d);if(q<.86)return dodaj('stras',x,d);return dodaj('wc',x,d)};
+/* rampa: koliko se dugo leti zavisi od gravitacije (na Mesecu duplo dalje) */
+const let_=g=>g<20?{L:42,n:6,a:7,k:5.4}:{L:22.2,n:3,a:3,k:4};
+const odskok=(v,g)=>{const q=let_(g).L/(v*.95),q1=11.4/v;return Math.max(2.1/q+g/2*q,2.1/q1+g/2*q1)};
+const obrazac=d=>{const n=S.niv,c=te(n),t=[...TR].sort(()=>R()-.5);let k=R();if(k>=.52&&k<.64&&d<S.pij+22&&S.pij-d<(c.g?100:75))k=.45;
+ const lub=(x,q,o)=>{if(R()<usput(n))dodaj('lub',x,q,o)};
+ const prep=x=>{const q=R();if(q<.42)return dodaj('krava',x,d+R(-2,2),{vx:R()<.3?iz([-1.6,1.6]):0,ry:R(-1,1)});if(q<.7)return dodaj('bala',x,d,c.baloni?{kot:iz([-1,1])}:{});if(q<.86)return dodaj('stras',x,d);return dodaj('wc',x,d)};
+ if(c.puno&&R()<.6)for(let i=0;i<3;i++)dodaj('lub',t[2],d+6+i*3.4);
  if(k<.2){prep(t[0]);dodaj('koka',t[1],d+R(-3,3),{ry:R(-1,1)})}
- else if(k<.38){prep(t[0]);prep(t[1]);if(R()<.6)dodaj('lub',t[2],d)}
- else if(k<.52){for(let i=0;i<3;i++)dodaj('lub',t[0],d+i*4);if(n>1)prep(t[1])}
- else if(k<.64){dodaj('rampa',t[0]*.6,d);for(const x of[-3.6,-1.8,0,1.8,3.6])dodaj('bala',x,d+11,{s:.8});for(let i=0;i<3;i++)dodaj('lub',t[0]*.6,d+3+i*4,{vis:[4.4,5.2,4.8][i]});S.sled+=22}
- else if(k<.74)dodaj('baba',iz([-5,5]),d,{vx:0});
- else if(k<.82){dodaj('bara',t[0],d);prep(t[1])}
+ else if(k<.38){prep(t[0]);prep(t[1]);if(R()<.6)lub(t[2],d)}
+ else if(k<.52){for(let i=0;i<3;i++)lub(t[0],d+i*4);if(n>1)prep(t[1])}
+ else if(k<.64){const g=c.g||20,f=let_(g),v=Math.max(17,brzina(n)),vy=odskok(v,g);dodaj('rampa',t[0]*.6,d);for(const x of[-3.6,-1.8,0,1.8,3.6])dodaj('bala',x,d+11,{s:.8});for(let i=0;i<f.n;i++){const q=(f.a+i*f.k+4)/v;dodaj('lub',t[0]*.6,d+f.a+i*f.k,{vis:g<20?vy*q-g/2*q*q:[4.4,5.2,4.8][i]})}S.sled+=f.L}
+ else if(k<.74){if(c.majmun&&R()<.75)dodaj('majmun',iz([-7,7]),d);else dodaj('baba',iz([-5,5]),d,{vx:0})}
+ else if(k<.82||c.voda&&k<.86){dodaj(c.bara||'bara',t[0],d);if(c.voda)dodaj('bara',t[2],d+9);else prep(t[1])}
  else if(k<.88)dodaj('papr',t[0],d);
  else if(k<.925){dodaj('radio',t[0],d);prep(t[1])}
  else{for(let i=0;i<3;i++)dodaj('koka',t[0]+R(-1,1),d+i*3,{ry:R(6)})}
- if(R()<.12)dodaj('lub',iz([-1,1])*R(8,12),d+5)};
+ if(R()<.12)lub(iz([-1,1])*R(8,12),d+5)};
 
 /* ───────── Tekst na ekranu ───────── */
 const ob={o1:{},o2:{}};const nv={t:0,s:''},nav=(t,d=3.8)=>{nv.t=d;nv.s=t};
 const reci=(id,k,p,T0=3)=>{const o=ob[id];if(o.t>1.4&&!(id=='o2'&&o.e===p))return;o.t=T0;o.e=p&&p.m?p:null;const e=$(id);e.style.width='';e.textContent=T(iz(L[k]||[k]));/* skupi oblačić tačno oko prelomljenog teksta */const g=document.createRange();g.selectNodeContents(e);const c=getComputedStyle(e);e.style.width=Math.ceil(g.getBoundingClientRect().width+parseFloat(c.paddingLeft)+parseFloat(c.paddingRight)+1)+'px';e.classList.add('on')};
-let natT;const natpis=(a,b='',t=1700)=>{const n=$('natpis');n.textContent=T(a);if(b){const s=document.createElement('small');s.textContent=T(b);n.append(s)}n.style.opacity=1;clearTimeout(natT);natT=kasnije(()=>n.style.opacity=0,t)};
+let natT;const natpis=(a,b='',t=1700)=>{const n=$('natpis'),u=document.createElement('div');u.textContent=T(a);if(b){const s=document.createElement('small');s.textContent=T(b);u.append(s)}n.replaceChildren(u);/* nov element svaki put: Safari inače iscrta samo deo naslova, tamo gde je stajao prethodni */n.style.opacity=1;clearTimeout(natT);natT=kasnije(()=>n.style.opacity=0,t)};
 const mrlja=(vr,x=iz([R(12,32),R(68,88)]),y=R(28,66))=>{const e=document.createElement('div');e.className='mrlja';e.style.cssText=`left:${x}%;top:${y}%;width:clamp(130px,${R(17,24)|0}cqw,300px)`;const kap=(b,n,r)=>Array.from({length:n},(_,i)=>{const a=i/n*6.28+R(.4),d=R(46,86);return`<circle cx="${100+Math.cos(a)*d}" cy="${100+Math.sin(a)*d}" r="${R(r)+3}" fill="${b}"/><path d="M100 100L${100+Math.cos(a)*d} ${100+Math.sin(a)*d}" stroke="${b}" stroke-width="${R(6,18)}" stroke-linecap="round"/>`}).join('');
  e.innerHTML='<svg viewBox="0 0 200 200">'+(vr=='lub'?kap('#f23a4c',13,13)+'<circle cx="100" cy="100" r="52" fill="#ff5566"/>'+Array.from({length:14},()=>{const a=R(6.28),d=R(8,62);return`<ellipse cx="${100+Math.cos(a)*d}" cy="${100+Math.sin(a)*d}" rx="3.5" ry="6" fill="#2a1418" transform="rotate(${R(180)} ${100+Math.cos(a)*d} ${100+Math.sin(a)*d})"/>`}).join('')+'<path d="M58 128a52 52 0 0 0 40 24l-3 12a64 64 0 0 1-48-30z" fill="#2f8a47"/>':vr=='blato'?kap('#6b4527',15,15)+'<circle cx="100" cy="100" r="46" fill="#7d5533"/>':`<defs><pattern id="karo" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="#c9303a"/><path d="M0 7h26M7 0v26" stroke="#6d1420" stroke-width="7" opacity=".75"/><path d="M0 19h26M19 0v26" stroke="#ffd27a" stroke-width="2.5"/></pattern></defs><g transform="rotate(${R(-38,38)|0} 100 100)"><path id="djon" d="M100 6C142 6 154 44 147 86C143 110 140 124 143 148C146 180 126 195 100 195C74 195 54 180 57 148C60 124 57 110 53 86C46 44 58 6 100 6Z" fill="#4a2c1a"/><path d="M100 14C134 14 146 48 139 86C135 110 132 124 135 148C137 174 121 187 100 187C79 187 63 174 65 148C68 124 65 110 61 86C54 48 66 14 100 14Z" fill="#e9cfa0"/><path d="M78 150C78 132 122 132 122 150C122 176 78 176 78 150Z" fill="#d2b07a"/><path d="M100 6C142 6 154 44 147 86L145 104Q100 74 55 104L53 86C46 44 58 6 100 6Z" fill="url(#karo)" stroke="#4a2c1a" stroke-width="4"/><path d="M57 106Q100 76 143 106" fill="none" stroke="#fff6e4" stroke-width="17" stroke-linecap="round" stroke-dasharray="1 11"/><path d="M57 104Q100 75 143 104" fill="none" stroke="#fff6e4" stroke-width="11" stroke-linecap="round"/><circle cx="100" cy="70" r="15" fill="#fff6e4"/><circle cx="95" cy="65" r="5" fill="#fff"/></g>`)+'</svg>';
  $('staklo').append(e);kasnije(()=>e.remove(),2100);zv.pljus()};
@@ -344,7 +367,7 @@ const udar=e=>{const jak=S.turbo>0||S.radio>0;S.st[e.t]!==undefined&&S.st[e.t]++
  if(e.t=='wc'){const c=dodaj('cika',e.x,e.d,{ukras:1,prati:4.2});c.d=S.dist+8;c.x=kl(e.x+(e.x>=S.x?3:-3),-6,6);ob.o2.t=0;reci('o2','wc2',c,4);prsni(14,['#a87042','#8d5c34'],e.x,1.5,-2.5)}
  if(e.t=='stras')prsni(18,['#f0c04a','#2f6fc4'],e.x,2,-2.5);
  zv.tras();S.tres=.5;
- const odg=()=>e.t=='wc'?kasnije(()=>{if(S.mod=='igra')reci('o1','wc')},2300):reci('o1',e.t);if(jak){S.pts+=100;odg();return}
+ const odg=()=>e.t=='wc'?kasnije(()=>{if(S.mod=='igra')reci('o1','wc')},2300):reci('o1',te(S.niv).zam?.[e.t]||e.t);if(jak){S.pts+=100;odg();return}
  if(S.neran>0)return;S.neran=1.4;S.v*=.45;const imao=S.lub,izg=izgubi(e.t=='krava'?4:3);nav(`Izgubili ste ${izg} ${mn(izg,'lubenicu','lubenice','lubenica')}.`,2.6);
  if(S.kok>0){S.kok=S.kok>>1;prsni(16,['#fff','#eee'],S.x,2.5,3,{g:5,vy:7,s:.16});zv.koko()}
  odg();if(imao<=0||S.lub<=0)kraj('lub')};
@@ -354,7 +377,7 @@ const skupi=e=>{makni(e);prsni(9,['#fff','#ffd23f'],e.x,1.4,-2,{s:.13,v:4});
  else if(e.t=='papr'){S.turbo=4.2;reci('o1','papr');natpis('Turbo paprika!');zv.sum(.9,.5,500)}
  else if(e.t=='radio'){S.radio=8;natpis('Radio 10k!','Svi igraju, poeni duplo');reci('o1','radio');zv.uzmi()}
  else if(e.t=='koka'){S.kok=Math.min(5,S.kok+1);zv.koko();if(R()<.45)reci('o1','koka')}};
-const sirena=()=>{if(S.mod!='igra'||S.sir>0)return;S.sir=2.4;zv.truba();prsni(8,['#fff'],S.x,2.2,-3,{s:.14,v:5,vy:4});for(const e of O){const r=e.d-S.dist;if(r<4||r>60||e.let||e.ukras)continue;if(e.t=='krava'||e.t=='koka'){e.bezi=.8;e.vx=(e.x>=S.x?1:-1)*(e.x*(e.x>=S.x?1:-1)>3?6:8);e.ry=e.vx>0?H:-H}else if(e.t=='baba'&&!e.lju){e.lju=1;reci('o2','baba',e,4)}}};
+const sirena=()=>{if(S.mod!='igra'||S.sir>0)return;S.sir=2.4;if(te(S.niv).zlo){S.rast=1.7;S.sir=4.2}zv.truba();prsni(8,['#fff'],S.x,2.2,-3,{s:.14,v:5,vy:4});for(const e of O){const r=e.d-S.dist;if(r<4||r>60||e.let||e.ukras)continue;if(e.t=='krava'||e.t=='koka'||e.t=='majmun'&&!e.uzeo){e.bezi=e.t=='majmun'?2.5:.8;e.vx=(e.x>=S.x?1:-1)*(e.x*(e.x>=S.x?1:-1)>3?6:8);e.ry=e.vx>0?H:-H}else if(e.t=='baba'&&!e.lju){e.lju=1;reci('o2','baba',e,4)}}};
 const koci=()=>{if(S.mod=='igra'&&S.koc<=0){S.koc=2.6;ob.o1.t=0;reci('o1','koc',null,2.4)}};
 
 /* ───────── Kontrole ───────── */
@@ -376,73 +399,81 @@ const dugme=(id,ik,op)=>{$(id).innerHTML=`<svg viewBox="0 0 24 24" fill="none" s
 const alatke=()=>{dugme('zvuk',zvukOn?'ton':'mut',zvukOn?'Isključi zvuk':'Uključi zvuk');S.mod=='pauza'?dugme('pauza','dal','Nastavi'):dugme('pauza','pau','Pauza')};
 const pisi=()=>{tablica();$('ime').placeholder=T('Upiši ime');koren.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));alatke()};
 $('zvuk').onclick=e=>{zvukOn=!zvukOn;mem.set('-zvuk',zvukOn?'1':'0');zv.init();if(gm)gm.gain.value=zvukOn?.34:0;alatke();e.currentTarget.blur()};
-const kreni=()=>{zv.init();O.forEach(makni);O=[];lete.splice(0).forEach(l=>sc.remove(l.m));S=Object.assign(novo(),{mod:'igra'});for(let i=0;i<NK;i++)for(let r=0;r<RED.length;r++)posadi(i-6,r,'kuk');kGl=NK-6;tema(1);napuni();$('start').hidden=true;$('natpis').classList.remove('nisko');aktivna=true;$('hud').hidden=$('pauza').hidden=false;$('igra').classList.add('vozi');alatke();$('sirena').hidden=false;koren.querySelectorAll('.strelica').forEach(e=>e.hidden=false);reci('o1','start');natpis('Kukuruzište','Nivo 1');nv.t=0;nav('Pijaca je na '+DUZ+' metara.\nNastavite pravo, kroz njivu.',5.5);$('nav').hidden=false;koren.activeElement?.blur()};
+/* Proba na svom računaru: http://localhost:3000/?nivo=8 kreće od tog nivoa (rekord se tada ne pamti). Na pravom sajtu ne radi. */
+const proba=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?kl(Math.floor(+new URLSearchParams(location.search).get('nivo')||0),0,60):0;
+const kreni=()=>{zv.init();O.forEach(makni);O=[];lete.splice(0).forEach(l=>sc.remove(l.m));S=Object.assign(novo(),{mod:'igra'});if(proba>1){const d=(proba-1)*DUZ+30;Object.assign(S,{niv:proba,dist:d,sled:d+55,ukr:d+20,pij:proba*DUZ,tab:d+70,krD:d+60,stigao:Math.floor((proba-1)/CILJ)})}{const k0=Math.floor(S.dist/KOR)-6;for(let i=0;i<NK;i++)for(let r=0;r<RED.length;r++)posadi(k0+i,r,te(1+Math.floor(Math.max(0,(k0+i)*KOR)/DUZ)).u);kGl=k0+NK}tema(1);napuni();$('start').hidden=true;$('natpis').classList.remove('nisko');aktivna=true;$('hud').hidden=$('pauza').hidden=false;$('igra').classList.add('vozi');alatke();$('sirena').hidden=false;koren.querySelectorAll('.strelica').forEach(e=>e.hidden=false);reci('o1','start');natpis(te(S.niv).n,'Nivo '+S.niv);nv.t=0;nav(proba>1?'Proba od nivoa '+proba+'.':'Pijaca je na '+DUZ+' metara.\nAlbukerki na '+fmt(KM)+' km.',5.5);$('nav').hidden=false;koren.activeElement?.blur()};
 $('ime').value=ime;$('ime').oninput=e=>{ime=e.target.value;mem.set('-ime',ime);tablica()};$('ime').onkeydown=e=>{e.stopPropagation();if(e.key=='Enter')kreni()};
 $('kreni').onclick=kreni;
 const mn=(n,a,b,c)=>n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c;
-const kraj=zasto=>{if(S.mod!='igra')return;S.mod='kraj';zv.kraj();ob.o1.t=0;$('o1').classList.remove('on');if(zasto!='gor')reci('o1','krajL',null,3);natpis(zasto=='gor'?'Nestalo ti nafte!':'Nestalo ti lubenica!','Kraj vožnje',2700);nav(zasto=='gor'?'Do odredišta još 17 minuta.\nPeške.':'Niste stigli na odredište.',9);if(motG)motG.gain.value=0;const bruto=Math.round(S.pts),kazna=Math.min(bruto,S.st.klas*20),p=bruto-kazna,naj=Math.max(+mem.get('-najbolje')||0,p),rek=p>=naj&&p>0,bf=n=>(n<0?'−':'')+fmt(Math.abs(n));mem.set('-najbolje',naj);
+const kraj=zasto=>{if(S.mod!='igra')return;S.mod='kraj';zv.kraj();ob.o1.t=0;$('o1').classList.remove('on');if(zasto!='gor')reci('o1','krajL',null,3);natpis(zasto=='gor'?'Nestalo ti nafte!':'Nestalo ti lubenica!','Kraj vožnje',2700);nav(zasto=='gor'?'Do odredišta još 17 minuta.\nPeške.':'Niste stigli na odredište.',9);if(motG)motG.gain.value=0;const bruto=Math.round(S.pts),kazna=Math.min(bruto,S.st.klas*20),p=bruto-kazna,naj=Math.max(+mem.get('-najbolje2')||0,p),rek=p>=naj&&p>0,bf=n=>(n<0?'−':'')+fmt(Math.abs(n));if(!proba)mem.set('-najbolje2',naj);
  kasnije(()=>{$('hud').hidden=$('nav').hidden=$('pauza').hidden=true;$('igra').classList.remove('vozi');$('sirena').hidden=true;koren.querySelectorAll('.strelica').forEach(e=>e.hidden=true);$('natpis').style.opacity=0;
- const s=S.st,n=s.klas;naKraj({naslov:T(zasto=='gor'?'„Do odredišta još 17 minuta. Peške.“':'„Niste stigli na odredište.“'),razlog:T('Kraj: nestalo ti '+(zasto=='gor'?'nafte.':'lubenica.')),
-  redovi:[['Prodate lubenice',String(s.prod)],['Pređeni put',fmt(S.dist)+' m'],['Milka u vazduhu',s.krava+'×'],['Poeni',fmt(bruto)]].map(x=>x.map(T)),
+ const s=S.st,n=s.klas,dol=+mem.get('-dolasci')||0;naKraj({stigao:S.stigao?Math.max(1,dol):0,naslov:T(S.stigao>1?'„Opet Albukerki. Opet je trebalo levo.“':S.stigao?'„Stigli ste u Albukerki. Trebalo je levo.“':zasto=='gor'?'„Do odredišta još 17 minuta. Peške.“':'„Niste stigli na odredište.“'),razlog:T('Kraj: nestalo ti '+(zasto=='gor'?'nafte.':'lubenica.')),
+  redovi:[['Prodate lubenice',String(s.prod)],['Pređeni put',fmt(S.dist)+' m'],['Do Albukerkija',S.stigao>1?S.stigao+'× u jednoj vožnji!':S.stigao?(dol>1?`stigao, ${dol}. put!`:'stigao!'):'još '+fmt(doCilja())+' km'],['Milka u vazduhu',s.krava+'×'],['Poeni',fmt(bruto)]].map(x=>x.map(T)),
   kazna:{ime:T('Nasilnička vožnja'),iznos:kazna?bf(-kazna):'0',sitno:n?T(`${fmt(n)} ${mn(n,'pregažena stabljika','pregažene stabljike','pregaženih stabljika')}`):''},
   ukupno:{ime:T('Ukupno poena'),iznos:bf(p)},vozac:imeP(),nivo:S.niv,rekord:rek,najbolje:naj?fmt(naj):''})},2800)};
 
 /* Milka pada padobranom na početnom ekranu */
 const milka=new THREE.Group();milka.add(mesh(G.krava),mesh(G.kisobran));sc.add(milka);
 /* ───────── Petlja ───────── */
-const napuni=()=>{while(kGl*KOR<S.dist+148){const u=TEME[(((kGl*KOR/DUZ)|0))%TEME.length].u;for(let r=0;r<RED.length;r++)posadi(kGl,r,u);kGl++}
- while(S.ukr<S.dist+165){const l=iz([-1,1]),sn=TEME[(S.ukr/DUZ|0)%TEME.length].sneg,t=iz(sn?['jela','jela','jela','kuca']:['drvo','drvo','stog','kuca','drvo']);dodaj(t,l*R(22,t=='kuca'?34:46),S.ukr,{ukras:1,ry:t=='kuca'?-l*.6:R(6),s:R(.9,1.35)});S.ukr+=R(4,10)}};
+const napuni=()=>{while(kGl*KOR<S.dist+148){const u=te(1+(kGl*KOR/DUZ|0)).u;for(let r=0;r<RED.length;r++)posadi(kGl,r,u);kGl++}
+ while(S.ukr<S.dist+165){const l=iz([-1,1]),t=iz(te(1+(S.ukr/DUZ|0)).drv||['drvo','drvo','stog','kuca','drvo']);dodaj(t,l*R(22,['kuca','krov','adobe'].includes(t)?34:46),S.ukr,{ukras:1,ry:['kuca','krov','adobe'].includes(t)?-l*.6:R(6),s:R(.9,1.35)});S.ukr+=R(4,10)}};
 const _v=new V3();let W=0,Hh=0;
 const velicina=()=>{const r=$('igra').getBoundingClientRect();if(r.width==W&&r.height==Hh)return;W=r.width;Hh=r.height;ren.setPixelRatio(Math.min(devicePixelRatio||1,dodir?1.6:1.75));ren.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()};
 const naEkran=(x,y,z,el,lev)=>{const d=Math.max(0,-z);_v.set(x+U.uB.value.x*d*d,y+U.uB.value.y*d*d,z).project(cam);const e=$(el),h=e.offsetHeight,ew=e.offsetWidth;e.classList.toggle('lev',!!lev);const px=kl((_v.x+1)/2*W-(lev?ew-16:16),8,W-ew-8);let py=kl((1-_v.y)/2*Hh-h-16,8,Hh-h-90);if(el=='o1')o1p={x:px,y:py,w:ew,h};else if(ob.o1.t>0&&o1p&&px<o1p.x+o1p.w+8&&px+ew+8>o1p.x&&py<o1p.y+o1p.h+16&&py+h+16>o1p.y)py=Math.max(8,o1p.y-h-18);e.style.transform=`translate(${px}px,${py}px)`};let o1p;
 
 const korak=dt=>{const ig=S.mod=='igra',kr=S.mod=='kraj',zivo=ig||S.mod=='demo';S.t+=dt;U.uT.value+=dt;
- for(const k of['turbo','radio','neran','sir','tres','koc'])S[k]=Math.max(0,S[k]-dt);
+ for(const k of['turbo','radio','neran','sir','tres','koc','rast','kliz'])S[k]=Math.max(0,S[k]-dt);
  /* upravljanje */
  let sm=0;if(ig){sm=(tast.ArrowRight||tast.KeyD?1:0)-(tast.ArrowLeft||tast.KeyA?1:0);let q=0;prsti.forEach(v=>q+=v);sm=kl(sm+Math.sign(q),-1,1)}else if(S.mod=='demo')sm=kl(Math.sin(S.t*.5)*2.6-S.x,-1,1);
  const vaz=S.y>.02,uPolju=Math.abs(S.x)>5.2&&!vaz;
- const vMax=(13.5+Math.min(5.5,(S.niv-1)*1.1))*(S.turbo>0?1.55:1)*(uPolju&&S.turbo<=0?.68:1);
+ const pre=te(S.niv),vMax=brzina(S.niv)*(S.turbo>0?1.55:1)*(uPolju&&S.turbo<=0?.68:1);
  S.v=kr?Math.max(0,S.v-14*dt):vaz?S.v:lerp(S.v,S.mod=='demo'?13:vMax,1-Math.exp(-dt*(S.turbo>0?3:1.3)));
- S.vx=lerp(S.vx,sm*(vaz?6:10.5)*Math.min(1,S.v/8),1-Math.exp(-dt*(vaz?2:8)));S.x=kl(S.x+(S.vx-S.kriv*S.v*S.v*3.2)*dt,-15.5,15.5);if(S.pz)pijStop(dt);
+ S.vx=lerp(S.vx,sm*(vaz?6:10.5)*Math.min(1,S.v/8),1-Math.exp(-dt*(vaz?2:8*(S.kliz>0?.16:pre.kliz||1))));S.x=kl(S.x+(S.vx-S.kriv*S.v*S.v*3.2+S.vet)*dt,-15.5,15.5);if(S.pz)pijStop(dt);
  const dv=S.v*dt;S.dist+=dv;
- if(vaz||S.vy>0){S.vy-=20*dt;S.y+=S.vy*dt;if(S.y<=0){S.y=0;S.vy=0;S.tres=.3;prsni(16,['#d8c3a0','#c7a97a'],S.x,.3,1,{v:6,vy:4});zv.sum(.2,.5,300);lubM.forEach(o=>o.v+=R(2,5))}}
+ if(ig&&pre.vetar&&!S.pz){S.vetT-=dt;if(S.vetT<0){S.vetT=R(5.5,8.5);S.vetS=iz([-1,1]);S.vetD=2.4;nav(`Jak vetar ${S.vetS>0?'sleva':'zdesna'}.`,2.2);zv.sum(1.6,.16,1300)}S.vetD=Math.max(0,(S.vetD||0)-dt);S.vet=S.vetD>0?S.vetS*5.2*Math.sin(Math.min(1,S.vetD/2.4)*Math.PI):0;if(S.vet)prsni(3,['#f0cd8c','#e0b56e','#fff0c8'],S.x-S.vetS*R(2,18),R(.5,7),R(-24,4),{v:1,vy:1,g:1,T:1,s:.2,vx:S.vetS*R(14,22)})}else S.vet=0;
+ if(vaz||S.vy>0){S.vy-=(pre.g||20)*dt;S.y+=S.vy*dt;if(S.y<=0){S.y=0;S.vy=0;S.tres=.3;prsni(16,['#d8c3a0','#c7a97a'],S.x,.3,1,{v:6,vy:4});zv.sum(.2,.5,300);lubM.forEach(o=>o.v+=R(2,5))}}
  /* krivine i brda */
- if(S.dist>S.krD){S.krD=S.dist+R(70,150);S.krivC=S.mod=='demo'?R(-.0014,.0014):R(-1,1)*Math.min(.0042,.0016+S.niv*.0006);S.brdoC=R(-.0026,.0007)}
+ if(S.dist>S.krD){S.krD=S.dist+R(70,150);S.krivC=S.mod=='demo'?R(-.0014,.0014):R(-1,1)*Math.min(.0042,.0016+S.niv*.0006);S.brdoC=pre.dine?iz([-.0036,.0011]):R(-.0026,.0007)}
  S.kriv=lerp(S.kriv,S.krivC,1-Math.exp(-dt*.8));S.brdo=lerp(S.brdo,S.brdoC,1-Math.exp(-dt*.7));U.uB.value.set(S.kriv,S.brdo);U.uD.value=lerp(U.uD.value,S.radio>0&&!mirno?1:0,1-Math.exp(-dt*4));
  for(const p of[put,njL,njD,trL,trD])p.material.map.offset.y=S.dist/p.userData.L%1;for(const u of USEV)us[u].position.z=S.dist;
  napuni();
  /* poeni, gorivo, nivo */
  if(ig){S.pts+=dv*(1+S.kok)*(S.radio>0?2:1);if(!S.pz)S.gor-=dt*(uPolju?2.8:2.1);
   if(S.gor<22&&!S.malo){S.malo=1;nav('Nafta pri kraju.\nPumpa je 10 km iza vas.',4.5)}if(S.gor<=0){S.gor=0;kraj('gor')}
-  S.ajv-=dt;if(S.ajv<=0){S.ajv=R(9,11.5)+S.niv*.2;{let q=Math.max(S.dist+70,S.sled-8);if(uPij(q))q=S.pij+26;dodaj('nafta',iz(TR),q)}}
-  while(S.sled<S.dist+150){if(S.sled>S.pij-24&&S.sled<S.pij+20){/* nova tura čeka na putu, bez prepreka */const f=R(6);for(let i=0;i<10;i++)dodaj('lub',Math.sin(f+i*.55)*2.4,S.pij+27+i*4.5);S.sled=S.pij+88;continue}obrazac(S.sled);S.sled+=Math.max(1.15,1.4-S.niv*.04)*Math.max(14,S.v)*R(.9,1.25)}
+  S.ajv-=dt;if(S.ajv<=0){S.ajv=R(9,11.5)+kasni(S.niv);{let q=Math.max(S.dist+70,S.sled-8);if(uPij(q))q=S.pij+26;dodaj('nafta',iz(TR),q)}}
+  while(S.sled<S.dist+150){if(S.sled>S.pij-24&&S.sled<S.pij+20){/* nova tura čeka na putu, bez prepreka */const f=R(6);for(let i=0,m=tura(S.niv+1);i<m;i++)dodaj('lub',Math.sin(f+i*.55)*2.4,S.pij+27+i*4.5);S.sled=S.pij+88;continue}obrazac(S.sled);S.sled+=Math.max(1.15,1.4-S.niv*.04)*Math.max(14,S.v)*R(.9,1.25)}
   if(S.dist+160>S.pij&&!S.pijP){S.pijP=1;pijaca(S.pij)}
   if(!S.pr150&&S.pij-S.dist<150){S.pr150=1;nav('Pijaca za 150 metara.\nUsporite, ako možete.',4)}
   if(!S.pz&&S.dist>S.pij-22&&S.y<.1){S.pz={f:0,t:0,n:0,z:0,v0:S.v,r0:Math.max(1,S.pij-S.dist)};S.turbo=S.neran=0;ob.o1.t=ob.o2.t=.01;$('natpis').classList.add('nisko');nav('Stigli ste na pijacu.',5)}}
  if(S.dist>S.tab&&!uPij(S.dist+150)){S.tab=S.dist+R(90,150);znak(S.dist+150)}
  /* košenje */
- if(S.y<1&&Math.abs(S.x)>4.6){const k0=Math.floor((S.dist-.5)/KOR),k1=Math.ceil((S.dist+3)/KOR);let n=0;for(let k=k0;k<=k1;k++)for(let r=0;r<RED.length;r++){const i=((k%NK)+NK)%NK*RED.length+r,o=stab[i];if(o&&!o.cut&&o.k==k&&Math.abs(o.x-S.x)<1.65){o.cut=1;stavi(i,o);n++;const kok=S.turbo>0&&o.u=='kuk';prsni(kok?7:3,kok?['#fff','#fffbe0','#ffe89a']:o.u=='bos'?['#ff4d5e','#3fa352']:o.u=='jel'?['#fff','#2f7350']:['#6fb033','#ffd23f','#549027'],o.x,1.3,-(o.k*KOR-S.dist),{v:5,vy:kok?14:9,s:kok?.3:.24})}}
-  if(n&&ig&&!S.nf){S.nf=1;nav('Skrenuli ste s puta.\nNafta brže curi.')}if(n&&ig){S.st.klas+=n;S.pts+=n*2;S.poljeT+=n;zv.sum(.07,.16,2600);if(S.poljeT>26){S.poljeT=-40;if(S.turbo>0)reci('o1','kokice');else{const e=dodaj('rade',S.x>0?4:-4,S.dist+9,{ukras:1,prati:4.4,trk:1});reci('o2',TEME[(S.niv-1)%5].u=='kuk'?'radeK':'rade',e,4);kasnije(()=>reci('o1','polje'),2400)}}}}
+ if(S.y<1&&Math.abs(S.x)>4.6){const k0=Math.floor((S.dist-.5)/KOR),k1=Math.ceil((S.dist+3)/KOR);let n=0;for(let k=k0;k<=k1;k++)for(let r=0;r<RED.length;r++){const i=((k%NK)+NK)%NK*RED.length+r,o=stab[i];if(o&&!o.cut&&o.k==k&&Math.abs(o.x-S.x)<1.65){o.cut=1;stavi(i,o);n++;const kok=S.turbo>0&&o.u=='kuk';prsni(kok?7:3,kok?['#fff','#fffbe0','#ffe89a']:o.u=='bos'?['#ff4d5e','#3fa352']:(BOJA_USEVA[o.u]||['#6fb033','#ffd23f','#549027']),o.x,1.3,-(o.k*KOR-S.dist),{v:5,vy:kok?14:9,s:kok?.3:.24})}}
+  if(n&&ig&&!S.nf){S.nf=1;nav('Skrenuli ste s puta.\nNafta brže curi.')}if(n&&ig){S.st.klas+=n;S.pts+=n*2;S.poljeT+=n;zv.sum(.07,.16,2600);if(S.poljeT>26){S.poljeT=-40;if(S.turbo>0)reci('o1','kokice');else{const e=dodaj('rade',S.x>0?4:-4,S.dist+9,{ukras:1,prati:4.4,trk:1});reci('o2',te(S.niv).u=='kuk'?'radeK':'rade',e,4);kasnije(()=>reci('o1','polje'),2400)}}}}
  /* objekti */
  for(const e of O){if(e.mrt)continue;
   if(e.prati>0){e.prati-=dt;e.d+=S.v*dt*.97}
-  if(e.let){e.tl+=dt;e.vy-=(e.kis?0:20)*dt;if(e.t=='krava'&&e.vy<-1&&!e.kis&&e.y>3){e.kis=1;const k=mesh(G.kisobran);e.m.add(k);e.vy=-2.1;e.m.rotation.set(0,R(-.6,.6),0)}
+  if(e.let){e.tl+=dt;e.vy-=(e.kis?0:te(S.niv).g||20)*dt;if(e.t=='krava'&&e.vy<-1&&!e.kis&&e.y>3){e.kis=1;const k=mesh(G.kisobran);e.m.add(k);e.vy=-2.1;e.m.rotation.set(0,R(-.6,.6),0)}
    e.y+=e.vy*dt;e.x+=e.vx*dt*(e.kis?.25:1);e.d+=e.vd*dt*(e.kis?.9:1);if(e.kis){e.m.rotation.z=Math.sin(S.t*3)*.25}else{e.m.rotation.x+=e.rot[0]*dt;e.m.rotation.y+=e.rot[1]*dt;e.m.rotation.z+=e.rot[2]*dt}if(e.y<-1.5||e.tl>7){makni(e);continue}}
   const r=e.d-S.dist;if(r<-15){makni(e);continue}
   if(!e.let){let y=e.std||0,rz=0;
    if(e.t=='krava'||e.t=='koka'){if(e.bezi>0){e.bezi-=dt;y=Math.abs(Math.sin(S.t*16))*.7;if(e.bezi<=0)e.vx=0}e.x+=(e.vx||0)*dt;if(!e.bezi&&e.t=='krava'&&e.vx&&Math.abs(e.x)>4)e.vx=-Math.sign(e.x)*Math.abs(e.vx);if(e.vx)e.m.rotation.y=lerp(e.m.rotation.y,e.vx>0?H:-H,.12);if(e.vx&&!e.bezi)y=Math.abs(Math.sin(S.t*6))*.12;if(e.t=='koka'&&!e.bezi)y=Math.max(0,Math.sin(S.t*7+e.f))*.35}
    if(e.t=='baba'&&!e.ukras){if(r<60&&r>16&&!e.sk)e.x+=(e.x>0?-1:1)*1.5*dt*(Math.abs(e.x)<.4?0:1);if(ig&&!e.lju&&r<Math.max(38,S.v*3)){e.lju=1;reci('o2','baba',e,4)}if(r<Math.max(17,S.v*1.15)&&!e.sk&&ig){e.sk=1;e.st=0;e.sm=e.x>S.x?1:-1;kasnije(()=>{if(S.mod=='igra'){const m=mesh(G.papuca);m.scale.setScalar(1.5);sc.add(m);lete.push({m,t:0,cilj:1,pap:e.sm,x:e.x,y0:e.y+2.4,z0:S.dist-e.d});zv.ton(520,0,.4,'sine',.12,260)}},160)}if(e.sk){e.st+=dt;const q=Math.min(1,e.st/.7);y=Math.sin(q*Math.PI)*3;if(q<1){e.x+=e.sm*9*dt;e.m.rotation.y+=dt*12}else e.m.rotation.y=0}}
+   if(e.t=='majmun'){if(e.bezi>0){e.bezi-=dt;e.x+=e.vx*dt}else if(e.uzeo)e.x+=e.vx*dt;else if(r<46)e.x+=kl(S.x-e.x,-1,1)*6.2*dt;e.m.rotation.y=e.uzeo||e.bezi>0?(e.vx>0?H:-H):0;y=Math.abs(Math.sin(S.t*11+e.f))*.9}
+   if(e.kot){e.x+=e.kot*2.6*dt;if(Math.abs(e.x)>4.4)e.kot=-Math.sign(e.x);e.m.rotation.z-=e.kot*dt*3;y=Math.abs(Math.sin(S.t*6+e.f))*.5}
+   if(te(S.niv).g&&(e.t=='krava'||e.t=='koka')&&!e.ukras)y=.7+Math.sin(S.t*1.6+e.f)*.5;
    if(e.trk||e.igra)y=Math.abs(Math.sin(S.t*(e.trk?14:7)+e.f))*.45;
    if(['lub','nafta','papr','radio'].includes(e.t)){y=(e.vis||.25)+Math.sin(S.t*4+e.f)*.15;e.m.rotation.y+=dt*2.4}
    if(e.t=='wc')rz=Math.sin(S.t*9+e.f)*.03;
    if(S.radio>0&&!e.ukras&&!mirno){y+=Math.abs(Math.sin(S.t*12.5+e.f*.3))*.9;rz=Math.sin(S.t*12.5)*.25;if(e.t=='krava'||e.t=='koka')e.m.rotation.y+=dt*5}
-   e.y=y;e.m.rotation.z=rz}
+   e.y=y;if(!e.kot)e.m.rotation.z=rz}
   if(ig&&!S.pz&&['baba','rade','cika'].includes(e.t)&&r<Math.max(13,S.v)&&r>-7&&Math.abs(e.x-S.x)<3.6){e.x+=(e.x>=S.x?1:-1)*15*dt;e.y=Math.max(e.y,Math.abs(Math.sin(S.t*13))*.9)}
   e.m.position.set(e.x,e.y,-r);
   /* sudari */
   if(ig&&!e.let&&!e.ukras&&r<4.4&&r>-1.2&&(r<3||e.t=='rampa')){const dx=Math.abs(e.x-S.x);
-   if(e.t=='rampa'){if(dx<2.2&&!vaz&&!e.isk){e.isk=1;S.v=Math.max(S.v,17);{const q=22.2/(S.v*.95),q1=11.4/S.v;S.vy=Math.max(2.1/q+10*q,2.1/q1+10*q1)}S.y=.05;S.st.let++;reci('o1','let');zv.ton(200,0,.5,'sine',.3,700);lubM.forEach(o=>o.v+=R(3,6))}}
-   else if(e.t=='bara'){if(dx<2.2&&!vaz&&!e.isk){e.isk=1;prsni(24,['#6b4527','#8a5e39'],S.x,.4,-1,{v:8,vy:9});mrlja('blato');S.vx+=R(-1,1)*9;reci('o1','bara')}}
+   if(e.t=='rampa'){if(dx<2.2&&!vaz&&!e.isk){e.isk=1;S.v=Math.max(S.v,17);{S.vy=odskok(S.v,te(S.niv).g||20)}S.y=.05;S.st.let++;reci('o1','let');zv.ton(200,0,.5,'sine',.3,700);lubM.forEach(o=>o.v+=R(3,6))}}
+   else if(e.t=='kora'){if(dx<1.7&&!vaz&&!e.isk){e.isk=1;S.kliz=1.1;S.vx=(S.x>0?-1:1)*R(9,13);S.tres=.25;reci('o1','kora');zv.ton(900,0,.4,'sine',.2,240);pusti(e)}}
+   else if(e.t=='majmun'){if(dx<2&&S.y<1.7&&!e.uzeo&&!(e.bezi>0)&&S.neran<=0){e.uzeo=1;e.prati=1.5;e.vx=(e.x>=S.x?1:-1)*9;const u=Math.min(2,Math.max(0,S.lub-1));S.lub-=u;if(u){const l=mesh(G.lub);l.position.set(0,2,0);e.m.add(l);nav(`Majmun je odneo ${u==1?'lubenicu':'dve lubenice'}.`,2.6)}reci('o1','majmun');zv.ton(700,0,.12,'square',.08,1100);zv.ton(900,.14,.12,'square',.08,1300)}}
+   else if(e.t=='bara'){if(dx<2.2&&!vaz&&!e.isk){e.isk=1;prsni(24,te(S.niv).voda?['#9fc4e0','#6f97b4','#fff']:['#6b4527','#8a5e39'],S.x,.4,-1,{v:8,vy:9});mrlja('blato');S.vx+=R(-1,1)*9;reci('o1',te(S.niv).voda?'voda':'bara');if(te(S.niv).voda)S.v*=.68}}
    else if(['lub','nafta','papr','radio','koka'].includes(e.t)){if(dx<2.15&&Math.abs((e.vis||0)-S.y)<2.4)skupi(e)}
    else if(e.t!='baba'){const w={krava:1.7,bala:1.75,stras:1.35,wc:1.75}[e.t];if(dx<w&&S.y<1.7&&(S.neran<=0||S.turbo>0||S.radio>0))udar(e)}}}
  O=O.filter(e=>!e.mrt);
@@ -459,11 +490,13 @@ const korak=dt=>{const ig=S.mod=='igra',kr=S.mod=='kraj',zivo=ig||S.mod=='demo';
  kokM.forEach((m,i)=>{m.visible=i<S.kok;m.position.y=m.userData.y+Math.max(0,Math.sin(S.t*9+i*1.7))*(S.radio>0?.5:.12);m.rotation.y=Math.sin(S.t*1.3+i*2)*.9+(S.radio>0?S.t*6:0)});
  tr.visible=pr.visible=!(S.neran>0&&ig&&(S.neran*12|0)%2);
  /* dim */
- S.dimT=(S.dimT||0)-dt;if(S.dimT<0&&S.v>1){S.dimT=S.turbo>0?.02:.13;if(S.turbo>0){prsni(2,['#ff5a1e','#ffd23f','#ff2a1f'],S.x,1,5.8,{v:1.5,vy:3,vz:9,g:2,T:.4,s:.5})}else{prsni(1,TEME[(S.niv-1)%5].noc?['#5a6080']:['#b9b4c0','#d8d4dc'],S.x+.36,S.y+3.6,-1.7,{v:.35,vy:2.6,vz:-1,g:-1.5,T:.75,s:.15,dim:1,u:1})}if(!vaz&&!S.turbo&&S.v>9)prsni(1,['#'+tek.put.getHexString()],S.px+iz([-1.5,1.5]),.25,5,{v:1,vy:1.6,vz:2,g:2,T:.45,s:.19,dim:1})}
- if(TEME[(S.niv-1)%5].sneg)for(let i=0;i<2;i++)prsni(1,['#fff'],S.x+R(-22,22),R(9,13),R(-38,2),{v:1,vy:-2,g:2,T:2.4,s:.16});
+ S.dimT=(S.dimT||0)-dt;if(S.dimT<0&&S.v>1){S.dimT=S.turbo>0?.02:.13;if(S.turbo>0){prsni(2,['#ff5a1e','#ffd23f','#ff2a1f'],S.x,1,5.8,{v:1.5,vy:3,vz:9,g:2,T:.4,s:.5})}else{prsni(1,te(S.niv).noc?['#5a6080']:['#b9b4c0','#d8d4dc'],S.x+.36,S.y+3.6,-1.7,{v:.35,vy:2.6,vz:-1,g:-1.5,T:.75,s:.15,dim:1,u:1})}if(!vaz&&!S.turbo&&S.v>9)prsni(1,['#'+tek.put.getHexString()],S.px+iz([-1.5,1.5]),.25,5,{v:1,vy:1.6,vz:2,g:2,T:.45,s:.19,dim:1})}
+ if(pre.kisa)for(let i=0;i<3;i++)prsni(1,['#b9d4e4','#8fb4cc'],S.x+R(-16,16),R(9,13),R(-26,3),{v:.4,vy:-26,g:10,T:.6,s:.11});
+ if(te(S.niv).sneg)for(let i=0;i<2;i++)prsni(1,['#fff'],S.x+R(-22,22),R(9,13),R(-38,2),{v:1,vy:-2,g:2,T:2.4,s:.16});
  for(let i=0;i<NC;i++){const c=cs[i];if(c.T===undefined||c.t>c.T+.1)continue;c.t+=dt;if(c.t>c.T){ces.setMatrixAt(i,nula);c.t=c.T+1;continue}c.vy-=c.g*dt;c.x+=c.vx*dt;c.y=Math.max(.08,c.y+c.vy*dt);c.z+=c.vz*dt+dv*(c.dim?.25:.5);const q=c.t/c.T,s=c.s*(c.dim?.6+q*2:1)*(q>.7?(1-q)/.3:1);ces.setMatrixAt(i,_m.compose(_p.set(c.x,c.y,c.z),_q.setFromEuler(_e.set(c.r+c.t*7,c.r,c.t*5)),_s.set(s,s,s)))}ces.instanceMatrix.needsUpdate=true;
  /* nebo se šeta */
  brda.position.x=kl(-S.kriv*9000,-40,40)*.6;S.neb=(S.neb||0)+S.kriv*S.v*dt*160;sunce.position.x=(S.mod=='demo'?-300:-70)-kl(S.kriv*6000,-30,30);sunce.rotation.z=Math.sin(S.t*.9)*.09;
+ for(const o of baloni)if(o.visible){o.position.y=o.userData.y+Math.sin(S.t*.5+o.userData.f)*2.5;o.rotation.y+=dt*.15}
  for(const o of oblaci){o.position.x+=o.userData.v*dt;if(o.position.x>190)o.position.x=-190}
  S.prase-=dt;if(S.prase<0){prase.visible=true;const q=-S.prase/7;prase.position.set(-75+q*150,34+Math.sin(S.t*2.4)*3,-95);prase.rotation.z=Math.sin(S.t*3)*.12;if(q>1){prase.visible=false;S.prase=R(28,45)}}
  if(nlo.visible){nlo.position.set(17+Math.sin(S.t*.6)*6,21+Math.sin(S.t*1.7),-64);nlo.rotation.z=Math.sin(S.t*1.1)*.12;otmica.position.y=-13+((S.t*.16)%1)*12;otmica.scale.setScalar(1.3*(1-((S.t*.16)%1)*.6));otmica.rotation.set(S.t,S.t*1.4,0)}

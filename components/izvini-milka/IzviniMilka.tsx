@@ -10,7 +10,7 @@ import './slova.css';
 
 export type IzviniMilkaProps={storagePrefix?:string;locale?:string;autoHelp?:boolean;shareUrl?:string};
 type Stavka={ime:string;iznos:string;sitno?:string};
-type Rezultat={naslov:string;razlog:string;redovi:string[][];kazna:Stavka;ukupno:Stavka;vozac:string;nivo:number;rekord:boolean;najbolje:string};
+type Rezultat={stigao:number;naslov:string;razlog:string;redovi:string[][];kazna:Stavka;ukupno:Stavka;vozac:string;nivo:number;rekord:boolean;najbolje:string};
 type Igra=ReturnType<typeof pokreni>;
 const BIBLIOTEKA='/izvini-milka/three-0.160.0.module.min.js';
 const POMOC:[string,string][]=[['krava','Kad udariš kravu, balu, strašilo ili WC, gubiš lubenice.'],['lub','Udarac koji odnese poslednju lubenicu je kraj vožnje.'],['nafta','Skupljaj naftu, bez nje traktor staje. Kroz useve brže curi, a šteta ti se na kraju naplati.'],['koka','Kokoške množe poene.'],['papr','Ljuta paprika daje turbo.'],['radio','Uz tranzistor svi igraju, a poeni idu duplo.']];
@@ -44,7 +44,7 @@ export default function IzviniMilka({storagePrefix='izvini-milka-v1',locale,auto
  function voziOpet(){setModal(null);setCopyText('');setNotice('');root.current?.focus({preventScroll:true});igra.current?.novaVoznja()}
  async function share(){
   if(!res)return;
-  const url=shareUrl||location.origin+location.pathname,opis=t(`poena · nivo ${res.nivo}`),tekst=t('Izvini, Milka!')+` · ${res.ukupno.iznos} ${opis}`;
+  const url=shareUrl||location.origin+location.pathname,opis=t(res.stigao?`poena · stigao u Albukerki${res.stigao>1?`, ${res.stigao}. put`:''}`:`poena · nivo ${res.nivo}`),tekst=t('Izvini, Milka!')+` · ${res.ukupno.iznos} ${opis}`;
   if(podeli({vrsta:'igra',id:'izvini-milka',naslov:t('Izvini, |Milka!'),rezultat:res.ukupno.iznos,opis,racun:{naslov:res.naslov,razlog:res.razlog,redovi:res.redovi,kazna:res.kazna,ukupno:res.ukupno,potpis:[res.vozac,t(`nivo ${res.nivo}`)].filter(Boolean).join(' · ')},tekst,upit:'igra=izvini-milka',sidro:'igre'}))return;
   const text=`${tekst}\n\n${url}`;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.'))}
@@ -57,7 +57,7 @@ export default function IzviniMilka({storagePrefix='izvini-milka-v1',locale,auto
  </section>
  <Dialog open={modal==='help'} titleId={id+'-help'} onClose={closeModal} closeLabel={t('Zatvori')}>
   <h2 id={id+'-help'}>{helpTitle}</h2>
-  <p>{t('Dovezi što više lubenica do pijace. Tamo se sve proda, a nove skupljaš usput.')}</p>
+  <p>{t('Dovezi što više lubenica do pijace. Tamo se sve proda, a nove skupljaš usput. Posle svake pijace je novi predeo, a na 20. nivou je Albukerki. Ko stigne do njega, prešao je igru, ali može i dalje.')}</p>
   <ul className={s.spisak}>{POMOC.map(([k,x])=><li key={k}>{slike[k]?<img src={slike[k]} alt=""/>:<i/>}<span>{t(x)}</span></li>)}</ul>
   <p>{dodir?t('Drži levu ili desnu stranu ekrana da skreneš. Crveno dugme je sirena, ona rasteruje krave.'):t('Strelicama ← → skrećeš. Razmak je sirena, ona rasteruje krave. Strelica ↓ je kočnica, navodno.')}</p>
   <button type="button" className={s.primary} onClick={closeModal}>{t('Igraj!')}</button>
