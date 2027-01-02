@@ -5,7 +5,9 @@ type Osnovno={naslov:string;tekst:string;/** npr. „igra=pong“ */upit:string;
 /** Kartica igre „Izvini, Milka!“: odštampan račun, a kazna i zbir su dopisani rukom. */
 type StavkaRacuna={ime:string;iznos:string;sitno?:string};
 export type Racun={naslov:string;razlog:string;redovi:string[][];kazna:StavkaRacuna;ukupno:StavkaRacuna;potpis:string};
-export type Podela=Osnovno&({vrsta:'igra';id:string;rezultat:string;opis:string;redovi?:string[][];racun?:Racun}|{vrsta:'crtica';crtica:Crtica}|{vrsta:'tekst';slika:string|null});
+/** Kartica igre „U istom ritmu“: šest likova umesto slike table. isecak je x, y, širina i visina na slici. */
+export type Karta={slika:string;isecak:number[];ogledalo:boolean;boja:string};
+export type Podela=Osnovno&({vrsta:'igra';id:string;rezultat:string;opis:string;redovi?:string[][];racun?:Racun;ekipa?:Karta[]}|{vrsta:'crtica';crtica:Crtica}|{vrsta:'tekst';slika:string|null});
 export const DOGADJAJ='radio10k:podeli';
 export const podeli=(p:Podela)=>!window.dispatchEvent(new CustomEvent(DOGADJAJ,{detail:p,cancelable:true}));
 
@@ -44,12 +46,23 @@ async function nacrtajRacun(c:Ctx,r:Racun,pozadina:string){
  y+=112;pisi(r.ukupno.ime,`700 60px ${RUKA}`,PLAVO,l+4,y-10,'left',330);pisi(r.ukupno.iznos,`700 118px ${RUKA}`,PLAVO,W-l,y,'right',350);
  pisi(r.potpis,`700 30px ${TEKST}`,TAMNO,W/2,Math.min(H-38,y+66),'center');c.restore();
 }
+async function nacrtajEkipu(c:Ctx,ekipa:Karta[]){
+ const a=312,g=12;
+ for(const [i,k] of ekipa.entries()){
+  const x=60+i%3*(a+g),y=224+Math.floor(i/3)*(a+g),[ix,iy,w,h]=k.isecak,t=document.createElement('canvas');t.width=w;t.height=h;const q=t.getContext('2d')!;
+  if(k.ogledalo){q.translate(w,0);q.scale(-1,1)}q.drawImage(await ucitaj(k.slika),ix,iy,w,h,0,0,w,h);
+  // Jače boje, isto što i saturate(1.75) brightness(1.13); ručno, jer Safari nema filter na platnu.
+  const s=q.getImageData(0,0,w,h),d=s.data;for(let j=0;j<d.length;j+=4){const l=(.213*d[j]+.715*d[j+1]+.072*d[j+2])*-.75;for(let n=0;n<3;n++)d[j+n]=(l+1.75*d[j+n])*1.13}q.putImageData(s,0,0);
+  c.save();zaobljen(c,x,y,a,a,26);c.clip();c.fillStyle='#0f1328';c.fillRect(x,y,a,a);c.globalAlpha=.74;c.fillStyle=k.boja;c.fillRect(x,y,a,a);c.globalAlpha=1;c.imageSmoothingQuality='high';c.drawImage(t,x,y,a,a);c.restore();
+ }
+}
 async function slikaIgre(p:Extract<Podela,{vrsta:'igra'}>,cyr:boolean){
  const W=1080,H=1350,{p:pl,c}=await platno(W,H);
  await dvobojno(c,p.naslov,60,140,84,690);await logo(c,W-60-190,58,190);
  if(p.racun){await nacrtajRacun(c,p.racun,`/podela/tabla-${p.id}.webp`);await podnozje(c,W,H,cyr?'Можеш ли боље?':'Možeš li bolje?');return pl}
  const y0=215,vis=690;
- if(p.redovi){ // Tajna reč: samo boje, bez slova, da se rešenje ne otkrije
+ if(p.ekipa)await nacrtajEkipu(c,p.ekipa);
+ else if(p.redovi){ // Tajna reč: samo boje, bez slova, da se rešenje ne otkrije
   const a=104,g=12,n=p.redovi.length,sir=5*a+4*g,x=(W-sir)/2,y=y0+(vis-(n*a+(n-1)*g))/2,B:Record<string,string>={correct:'#287a64',present:'#c5a456',absent:'#2c3254'};
   p.redovi.forEach((r,i)=>r.forEach((m,j)=>{c.fillStyle=B[m]??B.absent;zaobljen(c,x+j*(a+g),y+i*(a+g),a,a,14);c.fill()}));
  }else{try{const s=await ucitaj(`/podela/tabla-${p.id}.webp`),k=Math.min((W-120)/s.width,vis/s.height),w=s.width*k,h=s.height*k,x=(W-w)/2,y=y0+(vis-h)/2;

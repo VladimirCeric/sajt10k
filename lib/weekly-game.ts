@@ -3,8 +3,8 @@
 import {WEEKLY_GAMES} from '@/lib/games';
 export type WeeklyGame=string;
 // Ponedeljak od kog se broji. Kad se doda igra, pomeri ga tako da igra tekuće nedelje ostane ista
-// (31. 12. 2026, deseta igra: sa 2026-01-05 na 2025-12-01; i dalje ide Ping-pong, Galaksija, Super-prase, pa Izvini, Milka!).
-const EPOCH='2025-12-01';
+// (2. 1. 2027, jedanaesta igra: sa 2025-12-01 na 2026-01-12; i dalje ide Ping-pong, Galaksija, Super-prase, Izvini, Milka!, pa U istom ritmu).
+const EPOCH='2026-01-12';
 const dayNo=(d:string)=>Math.floor(new Date(`${d}T12:00:00Z`).getTime()/86400000);
 export function weeklyGame(date:string,offsetWeeks=0){
  const weeks=Math.floor((dayNo(date)-dayNo(EPOCH))/7)+offsetWeeks,n=WEEKLY_GAMES.length;

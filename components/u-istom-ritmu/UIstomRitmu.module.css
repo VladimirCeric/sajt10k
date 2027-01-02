@@ -1,0 +1,14 @@
+/* U istom ritmu — zaglavlje (kao kod ostalih igara). Stil same table je u igra.js. */
+.root{--pink:#e879c9;--muted:#9aa1bd;color-scheme:dark;background:#0a0d1a;color:#fff;font-family:Arial,Helvetica,sans-serif;width:100%;max-width:644px;margin:0 auto;padding:0 28px;box-sizing:border-box;isolation:isolate;line-height:1.35;text-align:left}
+.root *{box-sizing:border-box}
+.root button{font-family:inherit;cursor:pointer;line-height:1.3;text-transform:none;letter-spacing:normal;appearance:none;margin:0}
+.root button:focus-visible{outline:3px solid #e879c9;outline-offset:3px}
+.root:focus{outline:none}
+.header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #2c3254}
+.title{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:5px;min-width:0;font-size:23px;line-height:1.35;font-family:'Montserrat Alternates','Inter Variable',Arial,sans-serif;font-weight:600;letter-spacing:-.3px;font-feature-settings:'locl' 0}
+.brand{font:inherit;white-space:nowrap}.brand em{font-style:normal;color:var(--pink);font-weight:400}
+.tools{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.help{width:32px;height:32px;border-radius:50%;border:1px solid #5a5f86;background:transparent;color:#c3c8de;font-size:16px;font-weight:bold;padding:0}
+@media(max-width:640px){.header{gap:10px}.title{font-size:20px;flex:1 1 auto}.tools{margin-left:auto}}
+.game{container-type:inline-size;padding:6px 0 18px}
+.ceka{min-height:min(505px,calc(82cqw + 93px));border-radius:13px;background:#0a0d1a} /* dok se tabla ne učita, da strana ne poskoči */
