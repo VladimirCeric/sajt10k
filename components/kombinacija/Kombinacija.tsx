@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {CornerDownLeft,Delete,Drum,Guitar,Headphones,Heart,Mic,Music,Radio,Star} from 'lucide-react';
-import {podeli} from '@/lib/podela';
+import {podeli,snimiTablu} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Kombinacija.module.css';
 
@@ -12,10 +12,10 @@ const LEVELS:{id:Lvl;pos:number;syms:number;max:number;repeat:boolean;lat:string
  {id:'srednje',pos:4,syms:6,max:7,repeat:false,lat:'Srednje',cyr:'Средње'},
  {id:'tesko',pos:4,syms:6,max:6,repeat:false,lat:'Teško',cyr:'Тешко'}];
 const SYMS=[
- {I:Music,c:'#e879c9',lat:'muzika',cyr:'музика'},{I:Mic,c:'#7dd3fc',lat:'mikrofon',cyr:'микрофон'},
- {I:Headphones,c:'#fbbf24',lat:'slušalice',cyr:'слушалице'},{I:Radio,c:'#86efac',lat:'radio',cyr:'радио'},
- {I:Guitar,c:'#c4b5fd',lat:'gitara',cyr:'гитара'},{I:Drum,c:'#fdba74',lat:'bubanj',cyr:'бубањ'},
- {I:Star,c:'#f87171',lat:'zvezda',cyr:'звезда'},{I:Heart,c:'#2dd4bf',lat:'srce',cyr:'срце'}];
+ {I:Music,c:'#e564c5',lat:'muzika',cyr:'музика'},{I:Mic,c:'#5c8af0',lat:'mikrofon',cyr:'микрофон'},
+ {I:Headphones,c:'#eab83f',lat:'slušalice',cyr:'слушалице'},{I:Radio,c:'#36c5a5',lat:'radio',cyr:'радио'},
+ {I:Guitar,c:'#ec744c',lat:'gitara',cyr:'гитара'},{I:Drum,c:'#9ad43f',lat:'bubanj',cyr:'бубањ'},
+ {I:Star,c:'#c3c8de',lat:'zvezda',cyr:'звезда'},{I:Heart,c:'#7a52da',lat:'srce',cyr:'срце'}];
 type Guess={g:number[];b:number;w:number};
 const safeRead=(k:string)=>{try{return localStorage.getItem(k)}catch{return null}};
 const safeWrite=(k:string,v:string)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
@@ -60,7 +60,7 @@ export default function Kombinacija({storagePrefix='kombinacija-v1',locale,autoH
  async function share(){
   const url=shareUrl||location.origin+location.pathname;
   const text='$ifr@'+' · '+t(L.lat,L.cyr)+' · '+(status==='won'?`${guesses.length}/${L.max} ${t('pokušaja','покушаја')}`:t('nisam pogodio','нисам погодио'))+`\n\n${url}`;
-  if(podeli({vrsta:'igra',id:'kombinacija',naslov:'$ifr|@',rezultat:status==='won'?`${guesses.length}/${L.max}`:`X/${L.max}`,opis:`${t(L.lat,L.cyr)} · `+(status==='won'?t('broj pokušaja','број покушаја'):t('nisam pogodio','нисам погодио')),tekst:text.replace('\n\n'+url,''),upit:'igra=kombinacija',sidro:'igre'}))return;
+  if(podeli({vrsta:'igra',id:'kombinacija',tabla:snimiTablu(root.current),naslov:'$ifr|@',rezultat:status==='won'?`${guesses.length}/${L.max}`:`X/${L.max}`,opis:`${t(L.lat,L.cyr)} · `+(status==='won'?t('broj pokušaja','број покушаја'):t('nisam pogodio','нисам погодио')),tekst:text.replace('\n\n'+url,''),upit:'igra=kombinacija',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  function key(e:React.KeyboardEvent){
@@ -73,15 +73,16 @@ export default function Kombinacija({storagePrefix='kombinacija-v1',locale,autoH
  const rowsLeft=Math.max(0,L.max-guesses.length-(status==='play'?1:0));
  const colsStyle:CSSProperties={gridTemplateColumns:`repeat(${L.pos},minmax(0,1fr))`};
  const Row=({g,fb,active,num}:{g:(number|null)[];fb?:{b:number;w:number};active?:boolean;num:number})=>
-  <div className={`${s.row} ${active?s.cur:s.past}`}><span className={s.rowNum} aria-hidden="true">{num}</span>
+  <div className={`${s.row} ${active?s.cur:s.past} ${fb||active?'':s.dalje}`}><span className={s.rowNum} aria-hidden="true">{num}</span>
    <div className={s.slots} style={colsStyle}>{g.map((x,i)=>{const sy=x===null?null:SYMS[x],I=sy?.I;
-    return <button key={i} type="button" className={`${s.slot} ${sy?s.filled:''}`} disabled={!active||x===null} aria-label={sy?`${i+1}: ${t(sy.lat,sy.cyr)}`:`${i+1}: ${t('prazno','празно')}`} onClick={()=>clearAt(i)}>{I&&<I color={sy!.c}/>}</button>})}</div>
+    return <button key={i} type="button" data-polje style={sy?{background:sy.c}:undefined} className={`${s.slot} ${sy?s.filled:''}`} disabled={!active||x===null} aria-label={sy?`${i+1}: ${t(sy.lat,sy.cyr)}`:`${i+1}: ${t('prazno','празно')}`} onClick={()=>clearAt(i)}>{I&&<I/>}</button>})}</div>
    <div className={s.fb} aria-label={fb?`${fb.b} ${t('na pravom mestu','на правом месту')}, ${fb.w} ${t('na pogrešnom mestu','на погрешном месту')}`:undefined}>
-    <span className={s.cnt}><i className={`${s.dot} ${fb?s.b:''}`}/>{fb?fb.b:''}</span><span className={s.cnt}><i className={`${s.dot} ${fb?s.w:''}`}/>{fb?fb.w:''}</span></div></div>;
+    <span className={s.cnt}><i data-polje className={`${s.dot} ${fb?s.b:''}`}/><b data-polje>{fb?fb.b:''}</b></span><span className={s.cnt}><i data-polje className={`${s.dot} ${fb?s.w:''}`}/><b data-polje>{fb?fb.w:''}</b></span></div></div>;
  return <div ref={root} className={s.root} lang={cyr?'sr-Cyrl':'sr-Latn'} tabIndex={-1} onKeyDown={key}>
  <header className={s.header}><div className={s.title}><span className={s.brand}>$ifr<em className={s.at}>@</em></span></div>
  <div className={s.tools}><button className={s.help} aria-label={helpTitle} onClick={()=>setModal('help')}>?</button></div></header>
  <section className={s.game} aria-label={'$ifr@'}>
+  <div className={s.lay}>
   <div className={s.bar}>
    <div className={s.mini}><span>{t('Pokušaj','Покушај')}</span><strong role="status" aria-live="polite">{Math.min(guesses.length+(status==='play'?1:0),L.max)}/{L.max}</strong></div>
    <div className={s.mini}><span>{t('Najbolji','Најбољи')}</span><strong>{best??'–'}</strong></div>
@@ -92,9 +93,10 @@ export default function Kombinacija({storagePrefix='kombinacija-v1',locale,autoH
    {status==='play'&&<Row g={cur} active num={guesses.length+1}/>}
    {Array.from({length:rowsLeft},(_,i)=><Row key={'e'+i} g={Array(L.pos).fill(null)} num={guesses.length+(status==='play'?2:1)+i}/>)}
   </div>
-  <div className={s.keys} role="group" aria-label={t('Simboli','Симболи')}>{SYMS.slice(0,L.syms).map((sy,i)=>{const I=sy.I;return <button key={i} type="button" className={s.sym} disabled={status!=='play'||full} aria-label={`${i+1}: ${t(sy.lat,sy.cyr)}`} onClick={()=>put(i)}><I color={sy.c}/></button>})}
-   <button type="button" className={`${s.sym} ${s.act}`} disabled={status!=='play'} aria-label={t('Obriši poslednji simbol','Обриши последњи симбол')} title={t('Obriši','Обриши')} onClick={back}><Delete/></button>
-   <button type="button" className={`${s.sym} ${s.act} ${s.go}`} disabled={!full||status!=='play'} aria-label={t('Proveri','Провери')} title={t('Proveri','Провери')} onClick={check}><CornerDownLeft/></button></div>
+  <div className={s.keys} role="group" aria-label={t('Simboli','Симболи')}>{SYMS.slice(0,L.syms).map((sy,i)=>{const I=sy.I;return <button key={i} type="button" style={{background:sy.c}} className={s.sym} disabled={status!=='play'||full} aria-label={`${i+1}: ${t(sy.lat,sy.cyr)}`} onClick={()=>put(i)}><I/></button>})}
+   <button type="button" className={`${s.sym} ${s.act}`} disabled={status!=='play'} aria-label={t('Obriši poslednji simbol','Обриши последњи симбол')} title={t('Obriši','Обриши')} onClick={back}><Delete/><span>{t('Obriši','Обриши')}</span></button>
+   <button type="button" className={`${s.sym} ${s.act} ${s.go}`} disabled={!full||status!=='play'} aria-label={t('Proveri','Провери')} title={t('Proveri','Провери')} onClick={check}><CornerDownLeft/><span>{t('Proveri','Провери')}</span></button></div>
+  </div>
  </section>
  <Dialog open={modal==='help'} titleId={id+'-help'} onClose={closeModal} closeLabel={t('Zatvori','Затвори')}>
   <h2 id={id+'-help'}>{helpTitle}</h2>
@@ -107,8 +109,8 @@ export default function Kombinacija({storagePrefix='kombinacija-v1',locale,autoH
  <Dialog open={modal==='end'} titleId={id+'-end'} onClose={closeModal} closeLabel={t('Zatvori','Затвори')}><div className={s.result}><span className={s.spark} aria-hidden="true">✦&#xFE0E;</span>
   <h2 id={id+'-end'}>{status==='won'?t('Pogodio si šifru!','Погодио си шифру!'):t('Pokušaj ponovo','Покушај поново')}</h2>
   <p>{status==='won'?`${guesses.length}/${L.max} ${t('pokušaja','покушаја')}${newBest?' · '+t('novi najbolji rezultat!','нови најбољи резултат!'):''}`:t('Tajna šifra je bila:','Тајна шифра је била:')}</p>
-  {status==='lost'&&<div className={s.secretRow}>{secret.map((x,i)=>{const sy=SYMS[x],I=sy.I;return <span key={i} className={s.sym} role="img" aria-label={t(sy.lat,sy.cyr)}><I color={sy.c}/></span>})}</div>}
-  <button className={s.primary} onClick={()=>startNew(lvl)}>{t('Nova igra','Нова игра')}</button><button className={s.primary} onClick={()=>void share()}>{t('Podeli rezultat ↗︎','Подели резултат ↗︎')}</button>
+  {status==='lost'&&<div className={s.secretRow}>{secret.map((x,i)=>{const sy=SYMS[x],I=sy.I;return <span key={i} className={s.sym} style={{background:sy.c}} role="img" aria-label={t(sy.lat,sy.cyr)}><I/></span>})}</div>}
+  <button className={s.primary} onClick={()=>startNew(lvl)}>{t('Nova igra','Нова игра')}</button><button className={s.secondary} onClick={()=>void share()}>{t('Podeli rezultat ↗︎','Подели резултат ↗︎')}</button>
   <p role="status" aria-live="polite">{notice}</p>{copyText&&<textarea ref={copyRef} className={s.copy} readOnly value={copyText} aria-label={t('Rezultat za kopiranje','Резултат за копирање')}/>}</div></Dialog>
  </div>;
 }

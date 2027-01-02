@@ -2,13 +2,12 @@
 import {useCallback,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
 import {Lightbulb,RotateCcw,Undo2} from 'lucide-react';
 import {SIZE,makePuzzle,sums,type Level} from '@/lib/zbirovi/engine';
-import {podeli} from '@/lib/podela';
+import {podeli,snimiTablu} from '@/lib/podela';
 import Dialog from './Dialog';
 import s from './Zbirovi.module.css';
 
 export type ZbiroviProps={storagePrefix?:string;locale?:string;autoHelp?:boolean;shareUrl?:string};
 const LEVELS:{id:Level;lat:string;cyr:string}[]=[{id:'lako',lat:'Lako',cyr:'Лако'},{id:'srednje',lat:'Srednje',cyr:'Средње'},{id:'tesko',lat:'Teško',cyr:'Тешко'}];
-const WIDTH:Record<Level,number>={lako:300,srednje:340,tesko:340};
 type Saved={lvl:Level;vals:number[];sol:number[];rowT:number[];colT:number[];st:number[];secs:number;hints:number};
 const safeRead=(k:string)=>{try{return localStorage.getItem(k)}catch{return null}};
 const safeWrite=(k:string,v:string)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
@@ -68,33 +67,35 @@ export default function Zbirovi({storagePrefix='zbirovi-v1',locale,autoHelp=true
  async function share(){
   const url=shareUrl||location.origin+location.pathname;const L=LEVELS.find(l=>l.id===lvl)!;
   const text=t('Zbirovi','Збирови')+' · '+t(L.lat,L.cyr)+` ${n}×${n} · `+mmss(secs)+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:'')+`\n\n${url}`;
-  if(podeli({vrsta:'igra',id:'zbirovi',naslov:t('Zbirovi','Збирови'),rezultat:mmss(secs),opis:t(L.lat,L.cyr)+` ${n}×${n}`+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''),tekst:text.replace('\n\n'+url,''),upit:'igra=zbirovi',sidro:'igre'}))return;
+  if(podeli({vrsta:'igra',id:'zbirovi',tabla:snimiTablu(root.current),naslov:t('Zbi|ro|vi','Зби|ро|ви'),rezultat:mmss(secs),opis:t(L.lat,L.cyr)+` ${n}×${n}`+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''),tekst:text.replace('\n\n'+url,''),upit:'igra=zbirovi',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  const helpTitle=t('Kako se igra Zbirovi?','Како се игра Збирови?');
  const L=LEVELS.find(l=>l.id===lvl)!;
  const ready2=ready&&vals.length===n*n&&st.length===n*n;
  return <div ref={root} className={s.root} lang={cyr?'sr-Cyrl':'sr-Latn'} tabIndex={-1}>
- <header className={s.header}><div className={s.title}><span className={s.brand}>{cyr?'Збирови':'Zbirovi'}</span></div><div className={s.tools}><button className={s.help} aria-label={helpTitle} onClick={()=>setModal('help')}>?</button></div></header>
+ <header className={s.header}><div className={s.title}><span className={s.brand}>{cyr?<>Зби<em>ро</em>ви</>:<>Zbi<em>ro</em>vi</>}</span></div><div className={s.tools}><button className={s.help} aria-label={helpTitle} onClick={()=>setModal('help')}>?</button></div></header>
  <section className={s.game} aria-label={t('Zbirovi','Збирови')}>
+  <div className={s.lay}>
   <div className={s.bar}>
    <div className={s.mini}><span>{t('Vreme','Време')}</span><strong>{mmss(secs)}</strong></div>
    <div className={s.mini}><span>{t('Najbolji','Најбољи')}</span><strong>{best?mmss(best):'–'}</strong></div>
    <div className={s.lv} role="group" aria-label={t('Težina','Тежина')}>{LEVELS.map(l=><button key={l.id} className={`${s.pill} ${l.id===lvl?s.pillOn:''}`} aria-pressed={l.id===lvl} onClick={()=>{if(l.id!==lvl)askNew(l.id)}}>{t(l.lat,l.cyr)}</button>)}</div>
    <button className={`${s.pill} ${s.newBtn}`} onClick={()=>askNew(lvl)}>{t('Nova igra','Нова игра')}</button></div>
-  {ready2&&<div key={lvl} className={s.zgrid} style={{gridTemplateColumns:`repeat(${n+1},minmax(0,1fr))`,'--w':WIDTH[lvl]+'px','--fs':`${(100/(n+1))*0.42}cqw`} as CSSProperties} role="grid" aria-label={t(`Tabla ${n} puta ${n}`,`Табла ${n} пута ${n}`)}>
+  {ready2&&<div key={lvl} className={s.zgrid} style={{gridTemplateColumns:`repeat(${n+1},minmax(0,1fr))`,'--fs':`${(100/(n+1))*0.42}cqw`} as CSSProperties} role="grid" aria-label={t(`Tabla ${n} puta ${n}`,`Табла ${n} пута ${n}`)}>
    <div aria-hidden="true"/>
-   {colT.map((v,c)=><div key={'c'+c} className={`${s.zt} ${cur.cols[c]===v?s.ok:''}`} aria-label={`${t('kolona','колона')} ${c+1}: ${v}`}>{v}</div>)}
+   {colT.map((v,c)=><div key={'c'+c} data-polje className={`${s.zt} ${cur.cols[c]===v?s.ok:''}`} aria-label={`${t('kolona','колона')} ${c+1}: ${v}`}>{v}</div>)}
    {rowT.map((rv,r)=>[
-    <div key={'r'+r} className={`${s.zt} ${cur.rows[r]===rv?s.ok:''}`} aria-label={`${t('red','ред')} ${r+1}: ${rv}`}>{rv}</div>,
+    <div key={'r'+r} data-polje className={`${s.zt} ${cur.rows[r]===rv?s.ok:''}`} aria-label={`${t('red','ред')} ${r+1}: ${rv}`}>{rv}</div>,
     ...Array.from({length:n},(_,c)=>{const i=r*n+c;const x=st[i];
-     return <button key={i} type="button" role="gridcell" className={`${s.zc} ${x===1?s.rem:x===2?s.keep:''}`} aria-label={`${vals[i]}, ${x===1?t('precrtano','прецртано'):x===2?t('zadržano','задржано'):t('neoznačeno','неозначено')}`} onClick={()=>tap(i)}>{vals[i]}</button>})
+     return <button key={i} type="button" role="gridcell" data-polje className={`${s.zc} ${x===1?s.rem:x===2?s.keep:''}`} aria-label={`${vals[i]}, ${x===1?t('precrtano','прецртано'):x===2?t('zadržano','задржано'):t('neoznačeno','неозначено')}`} onClick={()=>tap(i)}>{vals[i]}</button>})
    ])}
   </div>}
   <div className={s.tools3}>
    <button type="button" className={s.tl} disabled={won||undo.current.length===0} onClick={undoMove}><Undo2/><span>{t('Vrati','Врати')}</span></button>
    <button type="button" className={s.tl} disabled={won} onClick={clearAll}><RotateCcw/><span>{t('Očisti','Очисти')}</span></button>
    <button type="button" className={s.tl} disabled={won} onClick={hint}><Lightbulb/><span>{t('Nagoveštaj','Наговештај')}</span></button></div>
+  </div>
   <div className={s.note2} role="status" aria-live="polite">{notice}</div>
  </section>
  <Dialog open={modal==='help'} titleId={id+'-help'} onClose={closeModal} closeLabel={t('Zatvori','Затвори')}>
@@ -108,7 +109,7 @@ export default function Zbirovi({storagePrefix='zbirovi-v1',locale,autoHelp=true
  <Dialog open={modal==='win'} titleId={id+'-win'} onClose={closeModal} closeLabel={t('Zatvori','Затвори')}><div className={s.result}><span className={s.spark} aria-hidden="true">✦&#xFE0E;</span>
   <h2 id={id+'-win'}>{t('Rešeno!','Решено!')}</h2>
   <p>{t(L.lat,L.cyr)} {n}×{n} · {mmss(secs)}{hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''}{newBest?' · '+t('novo najbolje vreme!','ново најбоље време!'):''}</p>
-  <button className={s.primary} onClick={()=>startNew(lvl)}>{t('Nova igra','Нова игра')}</button><button className={s.primary} onClick={()=>void share()}>{t('Podeli rezultat ↗︎','Подели резултат ↗︎')}</button>
+  <button className={s.primary} onClick={()=>startNew(lvl)}>{t('Nova igra','Нова игра')}</button><button className={s.secondary} onClick={()=>void share()}>{t('Podeli rezultat ↗︎','Подели резултат ↗︎')}</button>
   <p role="status" aria-live="polite">{notice}</p>{copyText&&<textarea ref={copyRef} className={s.copy} readOnly value={copyText} aria-label={t('Rezultat za kopiranje','Резултат за копирање')}/>}</div></Dialog>
  </div>;
 }

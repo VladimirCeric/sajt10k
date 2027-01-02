@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useId,useRef,useState,type CSSProperties} from 'react';
+import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {Eraser,Lightbulb,Pencil,Undo2} from 'lucide-react';
 import {CLUES,conflicts,makePuzzle,peers,type Level} from '@/lib/sudoku/engine';
 import {podeli} from '@/lib/podela';
@@ -70,7 +70,7 @@ export default function Sudoku({storagePrefix='sudoku-v1',locale,autoHelp=true,s
  async function share(){
   const url=shareUrl||location.origin+location.pathname;const L=LEVELS.find(l=>l.id===lvl)!;
   const text=t('Sudoku','Судоку')+' · '+t(L.lat,L.cyr)+' · '+mmss(secs)+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:'')+`\n\n${url}`;
-  if(podeli({vrsta:'igra',id:'sudoku',naslov:t('Su|do|ku','Су|до|ку'),rezultat:mmss(secs),opis:t(L.lat,L.cyr)+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''),tekst:text.replace('\n\n'+url,''),upit:'igra=sudoku',sidro:'igre'}))return;
+  if(podeli({vrsta:'igra',id:'sudoku',sudoku:{vals,zadato:puzzle},naslov:t('Su|do|ku','Су|до|ку'),rezultat:mmss(secs),opis:t(L.lat,L.cyr)+(hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''),tekst:text.replace('\n\n'+url,''),upit:'igra=sudoku',sidro:'igre'}))return;
   try{await navigator.clipboard.writeText(text);setNotice(t('Rezultat je kopiran!','Резултат је копиран!'))}catch{setCopyText(text);setNotice(t('Kopiraj označeni rezultat.','Копирај означени резултат.'))}
  }
  function key(e:React.KeyboardEvent){
@@ -94,20 +94,22 @@ export default function Sudoku({storagePrefix='sudoku-v1',locale,autoHelp=true,s
    <div className={s.mini}><span>{t('Najbolji','Најбољи')}</span><strong>{best?mmss(best):'–'}</strong></div>
    <div className={s.lv} role="group" aria-label={t('Težina','Тежина')}>{LEVELS.map(l=><button key={l.id} className={`${s.pill} ${l.id===lvl?s.pillOn:''}`} aria-pressed={l.id===lvl} onClick={()=>{if(l.id!==lvl)askNew(l.id)}}>{t(l.lat,l.cyr)}</button>)}</div>
    <button className={`${s.pill} ${s.newBtn}`} onClick={()=>askNew(lvl)}>{t('Nova igra','Нова игра')}</button></div>
-  <div className={s.sgrid} style={{gridTemplateColumns:'repeat(9,minmax(0,1fr))'} as CSSProperties} role="grid" aria-label={t('Tabla 9 puta 9','Табла 9 пута 9')}>
+  <div className={s.sgrid} role="grid" aria-label={t('Tabla 9 puta 9','Табла 9 пута 9')}>
    {vals.map((v,i)=>{const r=Math.floor(i/9),c=i%9;const isSel=sel===i;const peer=sel!==null&&!isSel&&PEERS[sel].includes(i);const same=selVal>0&&v===selVal&&!isSel;
     const cls=[s.sc,c%3===2&&c<8?s.cr:'',r%3===2&&r<8?s.cb:'',c===8?s.ce:'',r===8?s.cl:'',puzzle[i]?s.given:v?s.user:'',isSel?s.sel:same?s.same:peer?s.peer:'',bad.has(i)?s.bad:''].join(' ');
-    return <button key={i} type="button" role="gridcell" className={cls} aria-selected={isSel} aria-label={`${t('red','ред')} ${r+1}, ${t('kolona','колона')} ${c+1}: ${v?v:t('prazno','празно')}${puzzle[i]?', '+t('zadato','задато'):''}`} onClick={()=>{setSel(i);root.current?.focus({preventScroll:true})}}>
+    return <button key={i} type="button" role="gridcell" className={cls} style={{gridColumn:c+1+Math.floor(c/3),gridRow:r+1+Math.floor(r/3)}} aria-selected={isSel} aria-label={`${t('red','ред')} ${r+1}, ${t('kolona','колона')} ${c+1}: ${v?v:t('prazno','празно')}${puzzle[i]?', '+t('zadato','задато'):''}`} onClick={()=>{setSel(i);root.current?.focus({preventScroll:true})}}>
      {v?v:notes[i]?<span className={s.sn} aria-hidden="true">{[1,2,3,4,5,6,7,8,9].map(d=><span key={d}>{notes[i]&(1<<d)?d:''}</span>)}</span>:null}</button>})}
   </div>
+  <div className={s.ruka}>
   <div className={s.pad9} role="group" aria-label={t('Brojevi','Бројеви')}>{[1,2,3,4,5,6,7,8,9].map(d=><button key={d} type="button" className={s.dg} disabled={won||counts[d]>=9} onClick={()=>enter(d)}>{d}</button>)}</div>
   <div className={s.tools2}>
    <button type="button" className={s.tl} disabled={won||undo.current.length===0} onClick={undoMove}><Undo2/><span>{t('Vrati','Врати')}</span></button>
    <button type="button" className={s.tl} disabled={won} onClick={erase}><Eraser/><span>{t('Obriši','Обриши')}</span></button>
    <button type="button" className={s.tl} aria-pressed={noteMode} onClick={()=>setNoteMode(m=>!m)}><Pencil/><span>{t('Beleške','Белешке')}</span></button>
    <button type="button" className={s.tl} disabled={won} onClick={hint}><Lightbulb/><span>{t('Nagoveštaj','Наговештај')}</span></button></div>
-  <div className={s.note2} role="status" aria-live="polite">{notice||(noteMode?t('Beleške su uključene: broj se upisuje kao mala beleška.','Белешке су укључене: број се уписује као мала белешка.'):'')}</div>
   </div>
+  </div>
+  <div className={s.note2} role="status" aria-live="polite">{notice||(noteMode?t('Broj se sada upisuje kao beleška.','Број се сада уписује као белешка.'):'')}</div>
  </section>
  <Dialog open={modal==='help'} titleId={id+'-help'} onClose={closeModal} closeLabel={t('Zatvori','Затвори')}>
   <h2 id={id+'-help'}>{helpTitle}</h2>
@@ -121,7 +123,7 @@ export default function Sudoku({storagePrefix='sudoku-v1',locale,autoHelp=true,s
  <Dialog open={modal==='win'} titleId={id+'-win'} onClose={closeModal} closeLabel={t('Zatvori','Затвори')}><div className={s.result}><span className={s.spark} aria-hidden="true">✦&#xFE0E;</span>
   <h2 id={id+'-win'}>{t('Rešeno!','Решено!')}</h2>
   <p>{t(L.lat,L.cyr)} · {mmss(secs)}{hints?` · ${hints} ${t('nagoveštaja','наговештаја')}`:''}{newBest?' · '+t('novo najbolje vreme!','ново најбоље време!'):''}</p>
-  <button className={s.primary} onClick={()=>startNew(lvl)}>{t('Nova igra','Нова игра')}</button><button className={s.primary} onClick={()=>void share()}>{t('Podeli rezultat ↗︎','Подели резултат ↗︎')}</button>
+  <button className={s.primary} onClick={()=>startNew(lvl)}>{t('Nova igra','Нова игра')}</button><button className={s.secondary} onClick={()=>void share()}>{t('Podeli rezultat ↗︎','Подели резултат ↗︎')}</button>
   <p role="status" aria-live="polite">{notice}</p>{copyText&&<textarea ref={copyRef} className={s.copy} readOnly value={copyText} aria-label={t('Rezultat za kopiranje','Резултат за копирање')}/>}</div></Dialog>
  </div>;
 }
